@@ -253,7 +253,7 @@ function ReadOnlySideValue({ view, side, tokenSymbol, reason }: ReadOnlySideValu
           {reason}
         </TooltipContent>
       </Tooltip>
-      {view.hasPosition && <Lock className="size-3 shrink-0 text-muted-foreground/60" aria-hidden />}
+      <Lock data-testid="read-only-lock" className="size-3 shrink-0 text-muted-foreground/60" aria-hidden />
     </div>
   );
 }

@@ -129,6 +129,7 @@ describe('CompactInput — read-only side positions', () => {
 
     expect(screen.getByPlaceholderText('—')).toHaveValue('');
     expect(screen.queryByText('0')).not.toBeInTheDocument();
+    expect(screen.getByTestId('read-only-lock')).toBeInTheDocument();
     expect(screen.getByLabelText(/no position.*read-only.*Borrow unavailable/i)).toBeInTheDocument();
   });
 

@@ -64,7 +64,7 @@ token override 但 `tokenPriceInUsd` 缺失或 `<= 0` 时，token 数量无法�
 | 1 | borrow unavailable + 钱包有 borrow + 无 override | 行内显示钱包 borrow 值，只读；tooltip 说明 Borrow unavailable | Medium | automated test | view model + `CompactInput` 组件测试 |
 | 2 | borrow unavailable + 钱包有 borrow + 已有 override | 显示 `wallet → effective`，只读；override 等于 wallet 时只显示一次有效值 | Medium | automated test | 组件测试 |
 | 3 | borrow unavailable + 手工 borrow amount | 显示手工金额，只读 | Low | automated test | 组件测试（回归） |
-| 4 | borrow unavailable + 无任何 borrow | 显示 `—`，不伪造 0 仓位 | Low | automated test | 组件测试 |
+| 4 | borrow unavailable + 无任何 borrow | 显示 `—` 和 lock，不伪造 0 仓位 | Low | automated test | 组件测试 |
 | 5 | Paused / Frozen / Inactive | 两侧都走只读渲染，已有仓位仍显示；原因分别为 Paused / unavailable | Medium | automated test | `PortfolioPanel` 集成测试 + `isBorrowDisabled` 既有 helper |
 | 6 | reserve 从 `reserves` 缺失 | 两侧只读，已有仓位仍显示，原因为 Reserve unavailable | Medium | automated test | `PortfolioPanel` 集成测试 |
 | 7 | supply unavailable 对称场景 | supply 钱包仓位同样可见 | Medium | automated test | view model + 组件测试（side 参数化） |
