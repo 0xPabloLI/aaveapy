@@ -345,8 +345,9 @@ describe('PortfolioPanel', () => {
         </WagmiProvider>,
       );
 
-      const borrowInput = screen.getByLabelText(new RegExp(`borrow position for USDC.*read-only.*${reason}`, 'i'));
+      const borrowInput = screen.getByLabelText(/borrow position for USDC.*read-only/i);
       expect(borrowInput).toHaveValue('1,234.56');
+      expect(borrowInput.getAttribute('aria-label')).toContain(reason);
     });
 
     it('keeps an existing wallet supply position visible when supplying is unavailable', () => {
