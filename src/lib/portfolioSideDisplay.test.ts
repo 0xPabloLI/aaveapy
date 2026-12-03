@@ -116,6 +116,23 @@ describe('resolvePortfolioSideView', () => {
     expect(view.walletText).toBe('1,000.0000');
   });
 
+  it.each([undefined, 0])(
+    'token override without a valid price (%s) has no comparable direction',
+    (tokenPriceInUsd) => {
+      const view = resolvePortfolioSideView(
+        makeSide({ walletValue: 2000, inputMode: 'token', amount: '1500' }),
+        tokenPriceInUsd,
+      );
+
+      expect(view).toMatchObject({
+        valueText: '1,500',
+        valueUnit: 'token',
+        direction: 'flat',
+        effectiveUsd: 0,
+      });
+    },
+  );
+
   it('token mode without a price falls back to USD for the wallet value', () => {
     const view = resolvePortfolioSideView(makeSide({ walletValue: 2000, inputMode: 'token' }));
 

@@ -62,11 +62,15 @@ export function resolvePortfolioSideView(sideData: PortfolioSideData, tokenPrice
 
   const hasOverride = sideData.amount.trim() !== '';
   const parsedAmount = parseNumberInput(sideData.amount);
+  const hasValidTokenPrice = tokenPriceInUsd != null && Number.isFinite(tokenPriceInUsd) && tokenPriceInUsd > 0;
   const effectiveUsd = hasOverride
     ? sideData.inputMode === 'token'
       ? parsedAmount * (tokenPriceInUsd ?? 0)
       : parsedAmount
     : walletUsd;
+
+  // A token override without a price cannot be compared with a USD wallet baseline.
+  const canCompare = !(hasOverride && sideData.inputMode === 'token' && !hasValidTokenPrice);
 
   return {
     hasWallet: hasWalletPosition,
@@ -76,7 +80,7 @@ export function resolvePortfolioSideView(sideData: PortfolioSideData, tokenPrice
     walletUnit,
     valueText: hasOverride ? formatNumberInput(sideData.amount) : walletText,
     valueUnit: hasOverride ? sideData.inputMode : walletUnit,
-    direction: resolveDirection(hasOverride, hasWalletPosition, effectiveUsd, walletUsd),
+    direction: canCompare ? resolveDirection(hasOverride, hasWalletPosition, effectiveUsd, walletUsd) : 'flat',
     effectiveUsd,
   };
 }

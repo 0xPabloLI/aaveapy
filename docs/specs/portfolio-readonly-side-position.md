@@ -29,11 +29,13 @@ resolvePortfolioSideView(sideData, tokenPriceInUsd): {
 | 输入 | 有效值 | 单位 | 箭头 |
 |---|---|---|---|
 | `amount` 空 + `walletValue > 0` | `walletValue` | 按 inputMode（token 无价格时回退 USD） | flat |
-| `amount` 非空 + `walletValue > 0` | `amount`（token 时按价格换算） | 按 inputMode | 与 wallet 比较，epsilon 内 flat |
+| `amount` 非空 + `walletValue > 0` | `amount`（token 时按价格换算） | 按 inputMode | 与 wallet 比较，epsilon 内 flat；token 无有效价格时 flat |
 | `amount` 非空 + `walletValue` 为 `null` / `0` | `amount` | 按 inputMode | flat |
 | 两者皆空 / wallet 为 `0` | 无 | — | flat |
 
 `walletValue = 0` 与 `null` 一样视为「没有钱包仓位」；这与模拟器 `walletValue > 0` 的判定一致。
+
+token override 但 `tokenPriceInUsd` 缺失或 `<= 0` 时，token 数量无法换算成 USD，也就无法与 USD wallet 基线比较；此时方向固定 `flat`，不显示 `wallet → effective` 或红绿箭头。
 
 `amount` 为空表示「没有 override」，有效值等于钱包基线；这也顺带修正现有「未修改的钱包仓位箭头显示为红色下降」的问题（原实现把空字符串解析成 0 再与 wallet 比较）。
 
@@ -74,6 +76,7 @@ resolvePortfolioSideView(sideData, tokenPriceInUsd): {
 | 13 | 只读 borrow 仓位仍参与汇总 | `summary.totalBorrowUsd` 包含钱包 borrow；不改计算 | Medium | automated test | `portfolioSimulator` 回归测试 |
 | 14 | 桌面 / 移动实景 | 读态数值、单位、lock、baseline 布局不溢出 | Low | runtime-real-data + human acceptance | 浏览器 harness 截图（桌面 + 390px） |
 | 15 | 只读 + override 等于 wallet | 只显示一次有效值，不重复 baseline / 箭头 | Low | automated test | 组件测试 |
+| 16 | 只读 + token override + 无有效价格 | 显示 token 有效值；方向 flat，不显示 wallet baseline / 红绿箭头 | Medium | automated test | view model + 组件测试 |
 
 ## Out of Scope
 
@@ -91,7 +94,7 @@ resolvePortfolioSideView(sideData, tokenPriceInUsd): {
 
 ## Implementation Status (2026-12-03)
 
-- 定向测试：`portfolioSideDisplay` 13、`portfolioSimulator` 119、`PortfolioTablePrimitives` 8、`PortfolioPanel` 24、`MobilePortfolioCard` 24、`PortfolioUnifiedTable.layout-guard` 3，全部通过。
-- 全量门：`npm test`（4557 passed / 14 skipped / 6 todo）、`npm run typecheck`、`npm run lint`（0 errors；既有 complexity warnings）、`npm run build` + CSP check 均通过。
+- 定向测试：`portfolioSideDisplay` 15、`portfolioSimulator` 119、`PortfolioTablePrimitives` 9、`PortfolioPanel` 24、`MobilePortfolioCard` 24、`PortfolioUnifiedTable.layout-guard` 3，全部通过。
+- 全量门：`npm test`（4560 passed / 14 skipped / 6 todo）、`npm run typecheck`、`npm run lint`（0 errors；既有 complexity warnings）、`npm run build` + CSP check 均通过。
 - 浏览器 harness：桌面 + 390px 截图，read-only 值 `["1,234.56","1,500","2,000","","1,500"]`，`pageErrors=[]`；wallet + override 的 aria 为 `wallet 1,000.00 USD → 1,500 USD (read-only). Borrow unavailable`；tooltip 为 `Borrow unavailable`；120px 窄列无溢出。
 - 观察项：harness 手动加 `.dark` 后立刻截图，editable input 因 `transition-colors` 仍处于中间态；600ms 后 computed color 为 `rgb(245, 245, 244)`，read-only 为 `rgb(182, 182, 175)`。不作为本改动的问题处理。

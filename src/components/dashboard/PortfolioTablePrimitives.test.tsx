@@ -35,12 +35,14 @@ function renderInput({
   readOnly = false,
   readOnlyReason = null,
   actions = makeActions(),
+  tokenPriceInUsd = 1,
 }: {
   sideData?: PortfolioSideData;
   side?: 'supply' | 'borrow';
   readOnly?: boolean;
   readOnlyReason?: string | null;
   actions?: PortfolioSimulationActions;
+  tokenPriceInUsd?: number;
 } = {}) {
   const result = render(
     <TooltipProvider>
@@ -48,7 +50,7 @@ function renderInput({
         sideData={sideData}
         side={side}
         tokenSymbol="USDC"
-        tokenPriceInUsd={1}
+        tokenPriceInUsd={tokenPriceInUsd}
         reserveId="r-usdc"
         actions={actions}
         readOnly={readOnly}
@@ -97,6 +99,19 @@ describe('CompactInput — read-only side positions', () => {
     expect(screen.getByDisplayValue('1,500')).toBeInTheDocument();
     expect(screen.queryByText('1,500.00')).not.toBeInTheDocument();
     expect(screen.queryByText('→')).not.toBeInTheDocument();
+  });
+
+  it('does not show a direction for a token override without a price', () => {
+    renderInput({
+      sideData: makeSide({ walletValue: 1000, inputMode: 'token', amount: '500' }),
+      tokenPriceInUsd: 0,
+      readOnly: true,
+      readOnlyReason: 'Borrow unavailable',
+    });
+
+    expect(screen.getByDisplayValue('500')).toBeInTheDocument();
+    expect(screen.queryByText('→')).not.toBeInTheDocument();
+    expect(screen.queryByText('1,000.00')).not.toBeInTheDocument();
   });
 
   it('keeps a legacy manual amount visible when the side becomes read-only', () => {
