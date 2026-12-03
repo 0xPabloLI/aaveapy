@@ -485,6 +485,22 @@ Applied consistently to Merkl, Brevis, protocol incentive rows, and incentive to
 
 The toggle changes incentive contribution only, not the native base rate.
 
+### Intrinsic APY (Tydro only)
+
+`intrinsicApy` is the asset's own yield, not yield paid by Aave borrowing demand. It is not part of the Aave protocol rate and is not returned by Aave's API.
+
+| Asset | Source of intrinsic yield |
+| --- | --- |
+| `sUSDe` | Ethena delta-neutral funding carry; sUSDe appreciates against USDe |
+| `syrupUSDT` | Maple credit yield; syrupUSDT appreciates |
+| `weETH` / `ezETH` | ETH staking / restaking yield; token appreciates against ETH |
+
+Tydro's headline APY = `Lending APY + Intrinsic APY` for `sUSDe`, `syrupUSDT`, `weETH`, `ezETH`. Tydro reads the intrinsic value from DefiLlama Yields (`GET https://yields.llama.fi/chart/<poolId>`, last `apyBase ?? apy`, divided by 100, only `> 0`), caches it for about 5 minutes, and falls back to pure lending APY if the fetch fails. The four pool IDs and the proposed API contract are tracked in AAV-1410.
+
+The Aave official app does **not** display intrinsic APY. Its `Supply APY` is the reserve's pure lending rate: on 2026-12-03 `app.aave.com/markets` showed weETH `Supply APY <0.01%` while weETH intrinsic was about `2.2%`. Aave incentives are separate. Do not treat Tydro's headline number as Aave's `supplyApy`.
+
+For AaveAPY, keep `supplyApy` as native Aave lending APY. If intrinsic is added, expose it as a separate `/markets` field (`intrinsicApy`, AAV-1410) and compose `Total APY = supplyApy + intrinsicApy` in the display layer; Merkl / Brevis / points stay separate. Tydro can fetch intrinsic in its frontend because it is a white-label frontend without a data backend; AaveAPY already has `/markets` and multiple clients, so the backend is the single source of truth.
+
 ### Scenario USD/day (`scenarioUsdAccrual`)
 
 Source: `src/hooks/useRateSimulation.ts` (`buildSupplyUsdAccrualSide`, `buildBorrowUsdAccrualSide`).
