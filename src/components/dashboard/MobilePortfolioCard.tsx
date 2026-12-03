@@ -336,8 +336,8 @@ function MobileCard({
                 tokenPriceInUsd={tokenPriceInUsd}
                 reserveId={entry.reserveId}
                 actions={actions}
-                disabled={activeDisabled}
-                disabledNotice={activeDisabledNotice}
+                readOnly={activeDisabled}
+                readOnlyReason={activeDisabledNotice}
                 capLimitUsd={activeCapLimit}
               />
             </div>

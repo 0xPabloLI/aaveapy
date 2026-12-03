@@ -1,0 +1,154 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import type { PortfolioSimulationActions } from '@/hooks/usePortfolioSimulation';
+import type { PortfolioSideData } from '@/types/portfolio';
+import { CompactInput } from './PortfolioTablePrimitives';
+
+const makeActions = (): PortfolioSimulationActions => ({
+  setActive: vi.fn(),
+  addReserve: vi.fn(),
+  updateReserve: vi.fn(),
+  hideReserve: vi.fn(),
+  unhideReserve: vi.fn(),
+  importReserves: vi.fn(),
+  forceSyncReserves: vi.fn(),
+  restoreToWallet: vi.fn(),
+  removeWalletEntries: vi.fn(() => 0),
+  removeReserve: vi.fn(),
+  clearAll: vi.fn(),
+  saveSnapshot: vi.fn(),
+  deleteSnapshot: vi.fn(),
+});
+
+const makeSide = (overrides: Partial<PortfolioSideData> = {}): PortfolioSideData => ({
+  amount: '',
+  inputMode: 'usd',
+  walletValue: null,
+  ...overrides,
+});
+
+function renderInput({
+  sideData = makeSide(),
+  side = 'borrow',
+  readOnly = false,
+  readOnlyReason = null,
+  actions = makeActions(),
+}: {
+  sideData?: PortfolioSideData;
+  side?: 'supply' | 'borrow';
+  readOnly?: boolean;
+  readOnlyReason?: string | null;
+  actions?: PortfolioSimulationActions;
+} = {}) {
+  const result = render(
+    <TooltipProvider>
+      <CompactInput
+        sideData={sideData}
+        side={side}
+        tokenSymbol="USDC"
+        tokenPriceInUsd={1}
+        reserveId="r-usdc"
+        actions={actions}
+        readOnly={readOnly}
+        readOnlyReason={readOnlyReason}
+      />
+    </TooltipProvider>,
+  );
+  return { ...result, actions };
+}
+
+describe('CompactInput — read-only side positions', () => {
+  afterEach(() => cleanup());
+
+  it('keeps an unmodified wallet borrow position visible', () => {
+    renderInput({
+      sideData: makeSide({ walletValue: 1234.56 }),
+      readOnly: true,
+      readOnlyReason: 'Borrow unavailable',
+    });
+
+    expect(screen.getByDisplayValue('1,234.56')).toBeInTheDocument();
+    expect(screen.getByLabelText(/borrow.*read-only.*Borrow unavailable/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Switch to token input/i)).not.toBeInTheDocument();
+  });
+
+  it('shows wallet baseline and effective value when a read-only position has an override', () => {
+    renderInput({
+      sideData: makeSide({ walletValue: 1000, amount: '1500' }),
+      readOnly: true,
+      readOnlyReason: 'Borrow unavailable',
+    });
+
+    expect(screen.getByDisplayValue('1,500')).toBeInTheDocument();
+    expect(screen.getByText('1,000.00')).toBeInTheDocument();
+    expect(screen.getByText('→')).toBeInTheDocument();
+    expect(screen.getByLabelText(/wallet 1,000.00 USD → 1,500 USD.*read-only/i)).toBeInTheDocument();
+  });
+
+  it('does not duplicate a read-only baseline when the override equals the wallet', () => {
+    renderInput({
+      sideData: makeSide({ walletValue: 1500, amount: '1500' }),
+      readOnly: true,
+      readOnlyReason: 'Borrow unavailable',
+    });
+
+    expect(screen.getByDisplayValue('1,500')).toBeInTheDocument();
+    expect(screen.queryByText('1,500.00')).not.toBeInTheDocument();
+    expect(screen.queryByText('→')).not.toBeInTheDocument();
+  });
+
+  it('keeps a legacy manual amount visible when the side becomes read-only', () => {
+    renderInput({
+      sideData: makeSide({ amount: '2000' }),
+      readOnly: true,
+      readOnlyReason: 'Reserve unavailable',
+    });
+
+    expect(screen.getByDisplayValue('2,000')).toBeInTheDocument();
+  });
+
+  it('does not invent a position when a read-only side is empty', () => {
+    renderInput({ readOnly: true, readOnlyReason: 'Borrow unavailable' });
+
+    expect(screen.getByPlaceholderText('—')).toHaveValue('');
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/no position.*read-only.*Borrow unavailable/i)).toBeInTheDocument();
+  });
+
+  it('applies the same read-only position rendering to the supply side', () => {
+    renderInput({
+      sideData: makeSide({ walletValue: 500 }),
+      side: 'supply',
+      readOnly: true,
+      readOnlyReason: 'Supply unavailable',
+    });
+
+    expect(screen.getByDisplayValue('500.00')).toBeInTheDocument();
+    expect(screen.getByLabelText(/supply.*read-only.*Supply unavailable/i)).toBeInTheDocument();
+  });
+
+  it('keeps an unmodified editable wallet position neutral instead of showing a red decrease', () => {
+    renderInput({ sideData: makeSide({ walletValue: 1234.56 }) });
+
+    const arrow = screen.getByText('→');
+    expect(arrow).toHaveClass('text-muted-foreground');
+    expect(arrow).not.toHaveClass('text-red-500');
+    expect(screen.getByPlaceholderText('1,234.56')).toBeInTheDocument();
+  });
+
+  it('still commits an edited value when the side is editable', () => {
+    const { actions } = renderInput({ sideData: makeSide({ walletValue: 1000 }) });
+
+    const input = screen.getByPlaceholderText('1,000.00');
+    fireEvent.change(input, { target: { value: '1500' } });
+    fireEvent.blur(input);
+
+    expect(actions.updateReserve).toHaveBeenCalledWith('r-usdc', {
+      borrowAmount: '1,500',
+      borrowDeltaSign: 1,
+      borrowDeltaRawUsd: 500,
+    });
+  });
+});

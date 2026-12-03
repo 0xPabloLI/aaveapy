@@ -274,9 +274,9 @@ describe('PortfolioPanel', () => {
           </QueryClientProvider>
         </WagmiProvider>,
       );
-      // Unified table computes disabledNotice internally; verify disabled inputs appear
-      const disabledInputs = screen.getAllByLabelText(/disabled.*USDC/i);
-      expect(disabledInputs.length).toBeGreaterThanOrEqual(1);
+      // Unified table computes disabledNotice internally; verify read-only inputs appear
+      const readOnlyInputs = screen.getAllByLabelText(/USDC.*read-only/i);
+      expect(readOnlyInputs.length).toBeGreaterThanOrEqual(1);
     });
 
     it('shows Reserve unavailable notice when reserve is not in reserves prop', () => {
@@ -292,9 +292,84 @@ describe('PortfolioPanel', () => {
           </QueryClientProvider>
         </WagmiProvider>,
       );
-      // Unified table renders disabled inputs with 'Reserve unavailable' notice in tooltip
-      const disabledInputs = screen.getAllByLabelText(/disabled.*USDC/i);
-      expect(disabledInputs.length).toBeGreaterThanOrEqual(1);
+      // Unified table renders read-only inputs with 'Reserve unavailable' notice in tooltip
+      const borrowInput = screen.getByLabelText(/borrow position for USDC.*read-only.*Reserve unavailable/i);
+      expect(borrowInput).toHaveValue('2,000');
+      const supplyInput = screen.getByLabelText(/supply position for USDC.*read-only.*Reserve unavailable/i);
+      expect(supplyInput).toHaveValue('5,000');
+    });
+
+    it('keeps an existing wallet borrow position visible when borrowing is unavailable', () => {
+      const reserve = { ...makeReserve('USDC'), borrowDisabled: true };
+      const entry: PortfolioReserveEntry = {
+        ...entryFor('USDC'),
+        supply: { ...EMPTY_SIDE },
+        borrow: { amount: '', inputMode: 'usd', walletValue: 1234.56 },
+      };
+      renderWithRouter(
+        <WagmiProvider config={testWagmiConfig}>
+          <QueryClientProvider client={new QueryClient()}>
+            <RainbowKitProvider>
+              <TooltipProvider>
+                <PortfolioPanel entries={[entry]} actions={makeActions()} reserves={[reserve]} />
+              </TooltipProvider>
+            </RainbowKitProvider>
+          </QueryClientProvider>
+        </WagmiProvider>,
+      );
+
+      const borrowInput = screen.getByLabelText(/borrow position for USDC.*read-only.*Borrow unavailable/i);
+      expect(borrowInput).toHaveValue('1,234.56');
+    });
+
+    it.each<[string, Partial<ReserveWithSpread>, string]>([
+      ['paused', { isPaused: true }, 'Paused'],
+      ['frozen', { isFrozen: true }, 'Borrow unavailable'],
+      ['inactive', { isActive: false }, 'Borrow unavailable'],
+    ])('keeps a wallet borrow visible when the reserve is %s', (_label, flags, reason) => {
+      const reserve = { ...makeReserve('USDC'), ...flags };
+      const entry: PortfolioReserveEntry = {
+        ...entryFor('USDC'),
+        supply: { ...EMPTY_SIDE },
+        borrow: { amount: '', inputMode: 'usd', walletValue: 1234.56 },
+      };
+      renderWithRouter(
+        <WagmiProvider config={testWagmiConfig}>
+          <QueryClientProvider client={new QueryClient()}>
+            <RainbowKitProvider>
+              <TooltipProvider>
+                <PortfolioPanel entries={[entry]} actions={makeActions()} reserves={[reserve]} />
+              </TooltipProvider>
+            </RainbowKitProvider>
+          </QueryClientProvider>
+        </WagmiProvider>,
+      );
+
+      const borrowInput = screen.getByLabelText(new RegExp(`borrow position for USDC.*read-only.*${reason}`, 'i'));
+      expect(borrowInput).toHaveValue('1,234.56');
+    });
+
+    it('keeps an existing wallet supply position visible when supplying is unavailable', () => {
+      const reserve = { ...makeReserve('USDC'), supplyDisabled: true };
+      const entry: PortfolioReserveEntry = {
+        ...entryFor('USDC'),
+        supply: { amount: '', inputMode: 'usd', walletValue: 500 },
+        borrow: { ...EMPTY_SIDE },
+      };
+      renderWithRouter(
+        <WagmiProvider config={testWagmiConfig}>
+          <QueryClientProvider client={new QueryClient()}>
+            <RainbowKitProvider>
+              <TooltipProvider>
+                <PortfolioPanel entries={[entry]} actions={makeActions()} reserves={[reserve]} />
+              </TooltipProvider>
+            </RainbowKitProvider>
+          </QueryClientProvider>
+        </WagmiProvider>,
+      );
+
+      const supplyInput = screen.getByLabelText(/supply position for USDC.*read-only.*Supply unavailable/i);
+      expect(supplyInput).toHaveValue('500.00');
     });
 
     it('enables side inputs when reserve IS in reserves prop', () => {
@@ -311,8 +386,8 @@ describe('PortfolioPanel', () => {
           </QueryClientProvider>
         </WagmiProvider>,
       );
-      expect(screen.queryByLabelText(/Supply \(disabled\) for USDC/)).not.toBeInTheDocument();
-      expect(screen.queryByLabelText(/Borrow \(disabled\) for USDC/)).not.toBeInTheDocument();
+      expect(screen.getByLabelText(/supply (effective|amount) for USDC/)).toBeEnabled();
+      expect(screen.getByLabelText(/borrow (effective|amount) for USDC/)).toBeEnabled();
     });
 
     it('search finds tokens from all chains when reserves contains full set', () => {

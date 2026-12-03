@@ -369,8 +369,8 @@ const PortfolioUnifiedTable = memo(function PortfolioUnifiedTable({
                         tokenPriceInUsd={tokenPriceInUsd}
                         reserveId={entry.reserveId}
                         actions={actions}
-                        disabled={!!disabledNotice.supply}
-                        disabledNotice={disabledNotice.supply}
+                        readOnly={!!disabledNotice.supply}
+                        readOnlyReason={disabledNotice.supply}
                         capLimitUsd={supplyCapLimitUsd}
                       />
                     </div>
@@ -389,8 +389,8 @@ const PortfolioUnifiedTable = memo(function PortfolioUnifiedTable({
                         tokenPriceInUsd={tokenPriceInUsd}
                         reserveId={entry.reserveId}
                         actions={actions}
-                        disabled={!!disabledNotice.borrow}
-                        disabledNotice={disabledNotice.borrow}
+                        readOnly={!!disabledNotice.borrow}
+                        readOnlyReason={disabledNotice.borrow}
                         capLimitUsd={borrowCapLimitUsd}
                       />
                     </div>
