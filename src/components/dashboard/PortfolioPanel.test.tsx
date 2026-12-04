@@ -274,9 +274,9 @@ describe('PortfolioPanel', () => {
           </QueryClientProvider>
         </WagmiProvider>,
       );
-      // Unified table computes disabledNotice internally; verify read-only inputs appear
-      const readOnlyInputs = screen.getAllByLabelText(/USDC.*read-only/i);
-      expect(readOnlyInputs.length).toBeGreaterThanOrEqual(1);
+      // Unified table computes disabledNotice internally; verify read-only values appear
+      const readOnlyValues = screen.getAllByLabelText(/USDC.*read-only/i);
+      expect(readOnlyValues.length).toBeGreaterThanOrEqual(1);
     });
 
     it('shows Reserve unavailable notice when reserve is not in reserves prop', () => {
@@ -292,11 +292,11 @@ describe('PortfolioPanel', () => {
           </QueryClientProvider>
         </WagmiProvider>,
       );
-      // Unified table renders read-only inputs with 'Reserve unavailable' notice in tooltip
+      // Unified table renders read-only values with 'Reserve unavailable' notice in tooltip
       const borrowInput = screen.getByLabelText(/borrow position for USDC.*read-only.*Reserve unavailable/i);
-      expect(borrowInput).toHaveValue('2,000');
+      expect(borrowInput).toHaveTextContent('2,000');
       const supplyInput = screen.getByLabelText(/supply position for USDC.*read-only.*Reserve unavailable/i);
-      expect(supplyInput).toHaveValue('5,000');
+      expect(supplyInput).toHaveTextContent('5,000');
     });
 
     it('keeps an existing wallet borrow position visible when borrowing is unavailable', () => {
@@ -319,7 +319,7 @@ describe('PortfolioPanel', () => {
       );
 
       const borrowInput = screen.getByLabelText(/borrow position for USDC.*read-only.*Borrow unavailable/i);
-      expect(borrowInput).toHaveValue('1,234.56');
+      expect(borrowInput).toHaveTextContent('1,234.56');
     });
 
     it.each<[string, Partial<ReserveWithSpread>, string]>([
@@ -346,7 +346,7 @@ describe('PortfolioPanel', () => {
       );
 
       const borrowInput = screen.getByLabelText(/borrow position for USDC.*read-only/i);
-      expect(borrowInput).toHaveValue('1,234.56');
+      expect(borrowInput).toHaveTextContent('1,234.56');
       expect(borrowInput.getAttribute('aria-label')).toContain(reason);
     });
 
@@ -370,7 +370,7 @@ describe('PortfolioPanel', () => {
       );
 
       const supplyInput = screen.getByLabelText(/supply position for USDC.*read-only.*Supply unavailable/i);
-      expect(supplyInput).toHaveValue('500.00');
+      expect(supplyInput).toHaveTextContent('500.00');
     });
 
     it('enables side inputs when reserve IS in reserves prop', () => {

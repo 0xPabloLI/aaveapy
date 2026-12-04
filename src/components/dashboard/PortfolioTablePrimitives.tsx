@@ -214,8 +214,8 @@ interface ReadOnlySideValueProps {
 /**
  * Read-only side cell. Position data survives even when editing is
  * unavailable: the effective value is always rendered, the wallet baseline is
- * shown only when an override exists, and the value stays focusable/copyable
- * so its tooltip does not depend on hover.
+ * shown only when an override exists, and the value is a static text surface —
+ * not a focusable input — so a click cannot put the cell into edit mode.
  */
 function ReadOnlySideValue({ view, side, tokenSymbol, reason }: ReadOnlySideValueProps) {
   const unitLabel = view.valueUnit === 'usd' ? 'USD' : tokenSymbol;
@@ -241,13 +241,16 @@ function ReadOnlySideValue({ view, side, tokenSymbol, reason }: ReadOnlySideValu
       )}
       <Tooltip>
         <TooltipTrigger asChild>
-          <input
-            value={view.valueText}
-            readOnly
-            placeholder="—"
-            className="h-9 md:h-5 w-full min-w-[2rem] flex-1 rounded ds-text-11 tabular-nums placeholder:text-muted-foreground/40 placeholder:italic border border-border/30 bg-muted/20 text-muted-foreground px-1 cursor-auto transition-colors md:hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          <span
+            data-testid="read-only-side-value"
+            className={cn(
+              'h-9 md:h-5 w-full min-w-[2rem] flex-1 ds-text-11 tabular-nums text-muted-foreground px-1 flex items-center cursor-default select-text whitespace-nowrap overflow-hidden text-ellipsis',
+              !view.valueText && 'italic text-muted-foreground/40',
+            )}
             aria-label={label}
-          />
+          >
+            {view.valueText || '—'}
+          </span>
         </TooltipTrigger>
         <TooltipContent side="top" className="ds-text-11">
           {reason}

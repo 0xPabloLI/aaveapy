@@ -71,9 +71,13 @@ describe('CompactInput — read-only side positions', () => {
       readOnlyReason: 'Borrow unavailable',
     });
 
-    expect(screen.getByDisplayValue('1,234.56')).toBeInTheDocument();
+    expect(screen.getByText('1,234.56')).toBeInTheDocument();
     expect(screen.getByLabelText(/borrow.*read-only.*Borrow unavailable/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/Switch to token input/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    const staticValue = screen.getByTestId('read-only-side-value');
+    expect(staticValue.tagName).toBe('SPAN');
+    expect(staticValue).not.toHaveAttribute('tabindex');
   });
 
   it('shows wallet baseline and effective value when a read-only position has an override', () => {
@@ -83,7 +87,7 @@ describe('CompactInput — read-only side positions', () => {
       readOnlyReason: 'Borrow unavailable',
     });
 
-    expect(screen.getByDisplayValue('1,500')).toBeInTheDocument();
+    expect(screen.getByText('1,500')).toBeInTheDocument();
     expect(screen.getByText('1,000.00')).toBeInTheDocument();
     expect(screen.getByText('→')).toBeInTheDocument();
     expect(screen.getByLabelText(/wallet 1,000.00 USD → 1,500 USD.*read-only/i)).toBeInTheDocument();
@@ -96,7 +100,7 @@ describe('CompactInput — read-only side positions', () => {
       readOnlyReason: 'Borrow unavailable',
     });
 
-    expect(screen.getByDisplayValue('1,500')).toBeInTheDocument();
+    expect(screen.getByText('1,500')).toBeInTheDocument();
     expect(screen.queryByText('1,500.00')).not.toBeInTheDocument();
     expect(screen.queryByText('→')).not.toBeInTheDocument();
   });
@@ -109,7 +113,7 @@ describe('CompactInput — read-only side positions', () => {
       readOnlyReason: 'Borrow unavailable',
     });
 
-    expect(screen.getByDisplayValue('500')).toBeInTheDocument();
+    expect(screen.getByText('500')).toBeInTheDocument();
     expect(screen.queryByText('→')).not.toBeInTheDocument();
     expect(screen.queryByText('1,000.00')).not.toBeInTheDocument();
   });
@@ -121,13 +125,13 @@ describe('CompactInput — read-only side positions', () => {
       readOnlyReason: 'Reserve unavailable',
     });
 
-    expect(screen.getByDisplayValue('2,000')).toBeInTheDocument();
+    expect(screen.getByText('2,000')).toBeInTheDocument();
   });
 
   it('does not invent a position when a read-only side is empty', () => {
     renderInput({ readOnly: true, readOnlyReason: 'Borrow unavailable' });
 
-    expect(screen.getByPlaceholderText('—')).toHaveValue('');
+    expect(screen.getByText('—')).toBeInTheDocument();
     expect(screen.queryByText('0')).not.toBeInTheDocument();
     expect(screen.getByTestId('read-only-lock')).toBeInTheDocument();
     expect(screen.getByLabelText(/no position.*read-only.*Borrow unavailable/i)).toBeInTheDocument();
@@ -141,7 +145,7 @@ describe('CompactInput — read-only side positions', () => {
       readOnlyReason: 'Supply unavailable',
     });
 
-    expect(screen.getByDisplayValue('500.00')).toBeInTheDocument();
+    expect(screen.getByText('500.00')).toBeInTheDocument();
     expect(screen.getByLabelText(/supply.*read-only.*Supply unavailable/i)).toBeInTheDocument();
   });
 
