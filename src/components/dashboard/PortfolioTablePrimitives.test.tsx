@@ -78,6 +78,8 @@ describe('CompactInput — read-only side positions', () => {
     const staticValue = screen.getByTestId('read-only-side-value');
     expect(staticValue.tagName).toBe('SPAN');
     expect(staticValue).not.toHaveAttribute('tabindex');
+    expect(staticValue).toHaveClass('break-all');
+    expect(staticValue).not.toHaveClass('whitespace-nowrap');
   });
 
   it('shows wallet baseline and effective value when a read-only position has an override', () => {

@@ -246,7 +246,7 @@ function ReadOnlySideValue({ view, side, tokenSymbol, reason }: ReadOnlySideValu
       <span
         data-testid="read-only-side-value"
         className={cn(
-          'h-9 md:h-5 w-full min-w-[2rem] flex-1 ds-text-11 tabular-nums text-muted-foreground px-1 flex items-center cursor-default select-text whitespace-nowrap overflow-hidden',
+          'min-h-9 md:min-h-5 w-full min-w-[2rem] flex-1 ds-text-11 tabular-nums text-muted-foreground px-1 flex items-center cursor-default select-text whitespace-normal break-all leading-tight',
           !view.valueText && 'italic text-muted-foreground/40',
         )}
       >
