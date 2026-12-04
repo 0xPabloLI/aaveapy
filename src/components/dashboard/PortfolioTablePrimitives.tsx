@@ -258,7 +258,7 @@ function ReadOnlySideValue({ view, side, tokenSymbol, reason }: ReadOnlySideValu
             type="button"
             data-testid="read-only-lock"
             aria-label={`Read-only: ${reason}`}
-            className="inline-flex h-11 w-11 -my-1 shrink-0 cursor-auto items-center justify-center rounded text-muted-foreground/60 transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:my-0 md:h-5 md:w-5"
+            className="inline-flex h-11 w-11 -my-1 shrink-0 cursor-auto items-center justify-center rounded text-muted-foreground/60 transition-colors active:bg-muted/40 active:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:my-0 md:h-5 md:w-5 md:hover:bg-muted/40 md:hover:text-foreground"
           >
             <Lock className="size-3" aria-hidden />
           </button>
