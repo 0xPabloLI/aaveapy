@@ -137,6 +137,7 @@ describe('CompactInput — read-only side positions', () => {
     expect(lock.tagName).toBe('BUTTON');
     expect(lock).toHaveAccessibleName(/Read-only: Borrow unavailable/i);
     expect((lock as HTMLButtonElement).tabIndex).toBe(0);
+    expect(lock).toHaveClass('h-11', 'w-11');
     expect(screen.getByRole('group', { name: /no position.*read-only.*Borrow unavailable/i })).toBeInTheDocument();
   });
 
