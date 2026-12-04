@@ -15,11 +15,11 @@
 >   * `src/lib/userData/aaveUserClient.ts` 降级为 fallback（SDK 不可用时自动降级）
 >   * 数据流图更新：Aave 数据路径改为 SDK 首选 → fallback viem multicall
 > - v5：与最新代码对齐 + grill 决议整合 ——
->   * AAV-66 前端消费部分已实现：[useCampaignAccess.ts](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/useCampaignAccess.ts)（**最终命名**，非草案中的 `useMerklCampaignAccess.ts`）+ [src/types/aave.ts](file:///Users/pabloli/Documents/code/aaveapy/src/types/aave.ts) `CampaignAccessEntry`/`CampaignAccessPayload`（已正式化，不再是 dead code）+ [src/lib/apiSchemas.ts](file:///Users/pabloli/Documents/code/aaveapy/src/lib/apiSchemas.ts) zod schema + [src/hooks/useSideDataMeta.ts](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/useSideDataMeta.ts) `campaignAccess` 字段
+>   * AAV-66 前端消费部分已实现：[useCampaignAccess.ts](../../src/hooks/useCampaignAccess.ts)（**最终命名**，非草案中的 `useMerklCampaignAccess.ts`）+ [src/types/aave.ts](../../src/types/aave.ts) `CampaignAccessEntry`/`CampaignAccessPayload`（已正式化，不再是 dead code）+ [src/lib/apiSchemas.ts](../../src/lib/apiSchemas.ts) zod schema + [src/hooks/useSideDataMeta.ts](../../src/hooks/useSideDataMeta.ts) `campaignAccess` 字段
 >   * `@tanstack/react-query@^5.95.0` 已安装（移出"新增依赖"清单）
 >   * ✅ `useCampaignAccess.test.ts` 已有 8 tests；chainId 真理表抽取留作后续重构
 >   * ✅ 已实现：wagmi/rainbowkit/viem 安装、`src/lib/wagmi/*`、`src/providers/Web3Provider.tsx`、`src/hooks/useWallet.ts`、`useUserPositions.ts` / `useUserPositionsSdk.ts`、`src/lib/userData/*`、`src/lib/userPositionMapper.ts`、`src/lib/abis/*`、reserveId 匹配策略（§2a-reserveId）
-> - v4：根据 AAV-66 后端已实现（合并进 side-data 字段 `/api/meta/side-data.campaignAccess`，见 [aav_66_plan.md](file:///Users/pabloli/Documents/code/aaveapy/docs/plans/linear-issues/aav_66_plan.md)）+ AAV-69 Linear 描述（明确前端直调 `/v4/users/{addr}/rewards`）修订：拆分用户级数据 vs campaign 元数据的获取路径；删除 `/v0/positions` beta；补 claim 流程。
+> - v4：根据 AAV-66 后端已实现（合并进 side-data 字段 `/api/meta/side-data.campaignAccess`，见 [aav_66_plan.md](../../docs/plans/linear-issues/aav_66_plan.md)）+ AAV-69 Linear 描述（明确前端直调 `/v4/users/{addr}/rewards`）修订：拆分用户级数据 vs campaign 元数据的获取路径；删除 `/v0/positions` beta；补 claim 流程。
 > - v3：根据 owner 回答简化 —— Custom Connector = read-only watch mode；数据获取全部在前端；HF 延后；KV-store 不做。
 > - v2：根据真实后端结构修订。
 > - v1：初稿。
@@ -40,7 +40,7 @@
 |---|------|------|
 | 1 | **Custom Connector = "Watch Mode"** —— 用户直接输入地址（read-only），不依赖真实钱包 | 大幅简化签名/链切换/交易风险；Phase 1 不需要 wagmi 的 `signMessage` / `sendTransaction` |
 | 2a | **用户级实时数据（AAV-69）= 前端直调 Merkl API** | 后端 `aave-protocol-analysis` 对 AAV-69 零改动；前端调 `/v4/users/{addr}/rewards` + viem `readContract` 调 Aave Pool。理由：rate limit per-user 独立、隐私、无需后端基础设施 |
-| 2b | **Campaign 元数据（AAV-66）= 后端 cron 聚合 + 前端消费 side-data** | v3→v4 修订：reserves 只暴露 `whitelistOnly` 布尔值，前端无法自算。后端已实现 `/api/meta/side-data.campaignAccess` 字段（合并进 side-data），详见 [aav_66_plan.md](file:///Users/pabloli/Documents/code/aaveapy/docs/plans/linear-issues/aav_66_plan.md) |
+| 2b | **Campaign 元数据（AAV-66）= 后端 cron 聚合 + 前端消费 side-data** | v3→v4 修订：reserves 只暴露 `whitelistOnly` 布尔值，前端无法自算。后端已实现 `/api/meta/side-data.campaignAccess` 字段（合并进 side-data），详见 [aav_66_plan.md](../../docs/plans/linear-issues/aav_66_plan.md) |
 | 3 | Merkl 用户 rewards API 失败 → **报错** | AAV-69 用 `/v4/users/{addr}/rewards`（成熟，非 beta）；不做降级；删除 `/v0/positions` beta 调用计划 |
 | 4 | **KV-store 黑名单 v1 不做** | 整体最优判断：增加 Merkl API key 外部依赖，多数 Aave campaign 用静态 `params.whitelist`；留作后续增强 |
 | 5 | **支持链 = 网站当前支持的所有链** | wagmi config 的 `chains` 数组与 `/markets` 返回的 `chainId` 集合保持一致 |
@@ -99,7 +99,7 @@ Portfolio 模拟 + 展示 Position/Liquidity 汇总
 **前端新增**：
 
 - **`src/lib/wagmi/chains.ts`（新增文件）** — 钱包支持链清单，**必须覆盖网站当前支持的所有链**。
-  - 复用已存在的真理表 [src/lib/tokenPriceResolver.ts:30](file:///Users/pabloli/Documents/code/aaveapy/src/lib/tokenPriceResolver.ts#L30) 中的 `HARDCODED_PLATFORM_BY_CHAIN_ID`（21 条链）作为唯一对照。
+  - 复用已存在的真理表 [src/lib/tokenPriceResolver.ts:30](../../src/lib/tokenPriceResolver.ts#L30) 中的 `HARDCODED_PLATFORM_BY_CHAIN_ID`（21 条链）作为唯一对照。
   - **强烈建议**先把该 Record 提到共享文件（如 `src/lib/chains/supportedChainIds.ts`），让 `tokenPriceResolver` 和 wagmi config 共用，避免漂移。
   - 映射到 viem/chains 导出（viem@2.49.2 已覆盖 711 条链）：
 
@@ -138,7 +138,7 @@ Portfolio 模拟 + 展示 Position/Liquidity 汇总
   // - 持久化到 localStorage (key: 'wagmi.watchAddress')
   // - icon + name 在 RainbowKit modal 里显示为 "View any address"
   ```
-- `src/providers/Web3Provider.tsx` — `WagmiProvider` + `QueryClientProvider` + `RainbowKitProvider`，嵌入 [App.tsx](file:///Users/pabloli/Documents/code/aaveapy/src/App.tsx) 根
+- `src/providers/Web3Provider.tsx` — `WagmiProvider` + `QueryClientProvider` + `RainbowKitProvider`，嵌入 [App.tsx](../../src/App.tsx) 根
 - `src/hooks/useWallet.ts` — 薄封装：`{ address, chainId, isConnected, isWatchMode, connect, disconnect }`
 - `src/components/dashboard/Header.tsx` 集成：
   - RainbowKit `<ConnectButton />` 用于真实钱包
@@ -146,15 +146,15 @@ Portfolio 模拟 + 展示 Position/Liquidity 汇总
 - **Campaign 资格判定 = 消费后端 side-data**（v3 → v4 修订；v5 实施完成）：
   - **不再**前端遍历 reserves 自行计算 —— 实测 reserves 只暴露 `whitelistOnly` 布尔值，不含原始地址数组，前端自算不可行
   - 后端已实现 side-data 字段 `GET /api/meta/side-data` → `payload.campaignAccess`，返回完整 `Record<campaignId, { chainId, whitelist[], blacklist[] }>`，~30KB gzip
-  - 详细实现见 **[aav_66_plan.md](file:///Users/pabloli/Documents/code/aaveapy/docs/plans/linear-issues/aav_66_plan.md)** 子方案。涉及文件实际落地状态（v5 校对）：
-    - ✅ [src/types/aave.ts](file:///Users/pabloli/Documents/code/aaveapy/src/types/aave.ts) — `CampaignAccessEntry` / `CampaignAccessPayload` 已正式化（注：草案中 `MerklCampaignAccessPayload` 命名未采用）
-    - ✅ [src/hooks/useSideDataMeta.ts](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/useSideDataMeta.ts) — 已扩展响应类型，包含 `campaignAccess?: CampaignAccessPayload`
-    - ✅ [src/lib/apiSchemas.ts](file:///Users/pabloli/Documents/code/aaveapy/src/lib/apiSchemas.ts) — zod schema 已加 `campaignAccess`
-    - ✅ **[src/hooks/useCampaignAccess.ts](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/useCampaignAccess.ts)（最终命名）** — `getUserCampaignStatus(addr, campaignId, campaigns)` 已实现，返回 `'allowed' | 'whitelist-blocked' | 'blacklisted'`
+  - 详细实现见 **[aav_66_plan.md](../../docs/plans/linear-issues/aav_66_plan.md)** 子方案。涉及文件实际落地状态（v5 校对）：
+    - ✅ [src/types/aave.ts](../../src/types/aave.ts) — `CampaignAccessEntry` / `CampaignAccessPayload` 已正式化（注：草案中 `MerklCampaignAccessPayload` 命名未采用）
+    - ✅ [src/hooks/useSideDataMeta.ts](../../src/hooks/useSideDataMeta.ts) — 已扩展响应类型，包含 `campaignAccess?: CampaignAccessPayload`
+    - ✅ [src/lib/apiSchemas.ts](../../src/lib/apiSchemas.ts) — zod schema 已加 `campaignAccess`
+    - ✅ **[src/hooks/useCampaignAccess.ts](../../src/hooks/useCampaignAccess.ts)（最终命名）** — `getUserCampaignStatus(addr, campaignId, campaigns)` 已实现，返回 `'allowed' | 'whitelist-blocked' | 'blacklisted'`
     - ⚠️ `src/lib/cache.ts` 中 `setCachedCampaignAccess` / `getCachedCampaignAccess` —— 视当前缓存策略决定是否仍需要（campaignAccess 已随 side-data 一起缓存）
     - ✅ `src/components/dashboard/ReservesTable.tsx` 准入标记 UI —— **已实现**（M3 milestone）
     - ✅ co-located 单测 `useCampaignAccess.test.ts` —— **8 tests 已有**
-  - 与 [usePortfolioToggle.whitelistMerklCampaignIds](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/reserves-table/usePortfolioToggle.ts) 联动：根据每个 campaign 的 status 决定是否计入用户的有效 APR（联动尚未接入）
+  - 与 [usePortfolioToggle.whitelistMerklCampaignIds](../../src/hooks/reserves-table/usePortfolioToggle.ts) 联动：根据每个 campaign 的 status 决定是否计入用户的有效 APR（联动尚未接入）
 
 **关键事实更正**：
 - Merkl whitelist/blacklist 是 **per-campaign**，不存在 "用户全局状态" 单 boolean
@@ -675,11 +675,11 @@ GET https://api.merkl.xyz/v4/users/{address}/rewards?chainId={chainIds}
 ### Phase 4: Position/Liquidity 展示 (AAV-80) ✅ 已完成
 
 **前端新增 / 复用**：
-- **复用** [PortfolioSummaryCard.tsx](file:///Users/pabloli/Documents/code/aaveapy/src/components/dashboard/PortfolioSummaryCard.tsx) + [PortfolioPanel.tsx](file:///Users/pabloli/Documents/code/aaveapy/src/components/dashboard/PortfolioPanel.tsx)，**不另建并行面板**
+- **复用** [PortfolioSummaryCard.tsx](../../src/components/dashboard/PortfolioSummaryCard.tsx) + [PortfolioPanel.tsx](../../src/components/dashboard/PortfolioPanel.tsx)，**不另建并行面板**
 - 在 Portfolio 模式下，若已连接（含 Watch Mode），注入：
   - "Wallet" 标签条：连接源（real / watching）+ 缩略地址 + ENS
   - "Merkl Rewards" 区：来自 `useUserPositions` 的 `merklClaimables` 数据，按 token + chain 列出（纯展示，Claim 流程另开独立 issue）
-- 集成入 [Index.tsx](file:///Users/pabloli/Documents/code/aaveapy/src/pages/Index.tsx) 的 Portfolio 模式
+- 集成入 [Index.tsx](../../src/pages/Index.tsx) 的 Portfolio 模式
 
 **验收**：
 - 连接后 Portfolio 自动显示个人 Position 汇总（数值与 `usePortfolioSimulation` 输出一致）
@@ -690,7 +690,7 @@ GET https://api.merkl.xyz/v4/users/{address}/rewards?chainId={chainIds}
 
 **决策 #6**：HF 是 must-have，但 v1 后做。
 
-- 扩展 [PortfolioSummary](file:///Users/pabloli/Documents/code/aaveapy/src/types/portfolio.ts) 添加 `healthFactor?: number`
+- 扩展 [PortfolioSummary](../../src/types/portfolio.ts) 添加 `healthFactor?: number`
 - **数据来源（双路径）**：
   - **SDK 首选路径**：`SdkPosition.healthFactor` 已在 Phase 2 透传至 `UserPosition.healthFactor`，**零额外 RPC 调用**
   - **viem fallback 路径**：调 `Pool.getUserAccountData(address)` → `healthFactor` (1e18 wei)，仅 SDK GraphQL 不可用时触发
@@ -720,7 +720,7 @@ Phase 1 (AAV-66) ──→ Phase 2 (AAV-69) ──→ Phase 3 (AAV-62 钱包导�
 
 ### MerklCampaignAccess（后端 side-data 类型，前端消费）
 
-详见 [aav_66_plan.md §4.1](file:///Users/pabloli/Documents/code/aaveapy/docs/plans/linear-issues/aav_66_plan.md)。前端使用：
+详见 [aav_66_plan.md §4.1](../../docs/plans/linear-issues/aav_66_plan.md)。前端使用：
 
 ```ts
 // 来自 /api/meta/side-data 的 campaignAccess 字段
@@ -869,7 +869,7 @@ function mapUserPositionToPortfolioPosition(
 **决议**：不新增 `blacklistMerklCampaignIds` 字段。统一通过 `whitelistMerklCampaignIds` 处理：
 
 - 连钱包后，`useCampaignAccess.getUserStatus(addr, campaignId)` 对每个 campaign 返回 `'allowed' | 'whitelist-blocked' | 'blacklisted'`
-- **只传 `status === 'allowed'` 的 campaignIds** 给 [usePortfolioToggle](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/reserves-table/usePortfolioToggle.ts) 的 `whitelistMerklCampaignIds: Set<string>`
+- **只传 `status === 'allowed'` 的 campaignIds** 给 [usePortfolioToggle](../../src/hooks/reserves-table/usePortfolioToggle.ts) 的 `whitelistMerklCampaignIds: Set<string>`
 - `whitelist-blocked` 和 `blacklisted` 效果相同：该 campaign 的 APR 不计入用户模拟
 - 未连钱包时，`whitelistMerklCampaignIds` 保持用户手动 toggle 行为不变（探索模式："如果我符合白名单，APR 会变成多少？"）
 
@@ -920,9 +920,9 @@ AAV-67 诉求（连钱包 → 读持仓 → 展示）被 Phase 1-4 完全覆盖�
 这些不阻塞动工，但 Phase 1 启动前的 spike：
 
 1. **React Query 与现有 hooks 兼容性**（v5 更新：RQ 已安装，且 `useSideDataMeta` 已迁到 RQ）：
-   - ✅ `@tanstack/react-query@^5.95.0` 已装；[useSideDataMeta.ts](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/useSideDataMeta.ts) 已在使用 `QUERY_STALE_TIMES`/RQ
+   - ✅ `@tanstack/react-query@^5.95.0` 已装；[useSideDataMeta.ts](../../src/hooks/useSideDataMeta.ts) 已在使用 `QUERY_STALE_TIMES`/RQ
    - 新增 user-data 相关 hooks 全部走 RQ
-   - 仍是手写 fetch 的 hooks（如 [useAaveMarkets](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/useAaveMarkets.ts)）保持不动，避免大规模重构
+   - 仍是手写 fetch 的 hooks（如 [useAaveMarkets](../../src/hooks/useAaveMarkets.ts)）保持不动，避免大规模重构
    - 两者通过 RQ `QueryClientProvider` 共存即可（QueryClientProvider 入口尚未确认，Phase 1 Step 0 C 须挂上）
 2. **`viem/chains` 与网站支持链匹配** ✅ **已验证（viem 2.50.4，2026-05）**：
    - 网站现支持的 21 条链 viem 全部原生导出，无需 `defineChain`
@@ -949,7 +949,7 @@ AAV-67 诉求（连钱包 → 读持仓 → 展示）被 Phase 1-4 完全覆盖�
        | grep -iE "^(HTTP|access-control)"
      ```
  4. **共享 chainId 真理表抽取**（重构子任务，建议 Phase 1 启动时一起做）：
-    - 当前真理表在 [src/lib/tokenPriceResolver.ts:30](file:///Users/pabloli/Documents/code/aaveapy/src/lib/chains/src/lib/tokenPriceResolver.ts#L30) 的 `HARDCODED_PLATFORM_BY_CHAIN_ID`
+    - 当前真理表在 [src/lib/tokenPriceResolver.ts:30](../../src/lib/chains/src/lib/tokenPriceResolver.ts#L30) 的 `HARDCODED_PLATFORM_BY_CHAIN_ID`
     - 抽到新文件 `src/lib/chains/supportedChainIds.ts`，导出：
       ```ts
       export const SUPPORTED_CHAIN_IDS = [1, 10, 56, 100, 137, 146, 196, 250, 324, 1088, 1868, 4326, 5000, 8453, 9745, 42161, 42220, 43114, 57073, 59144, 534352] as const;
@@ -994,20 +994,20 @@ AAV-67 诉求（连钱包 → 读持仓 → 展示）被 Phase 1-4 完全覆盖�
 
 | 任务 | 文件 | 负责范围 |
 |---|---|---|
-| **A. chainId 真理表抽取** | 新建 [src/lib/chains/supportedChainIds.ts](file:///Users/pabloli/Documents/code/aaveapy/src/lib/chains/supportedChainIds.ts)；修 [src/lib/tokenPriceResolver.ts:30](file:///Users/pabloli/Documents/code/aaveapy/src/lib/tokenPriceResolver.ts#L30) 改 import | 见 §10 #4；改完跑 `npm test -- tokenPriceResolver` 确保无回归 |
+| **A. chainId 真理表抽取** | 新建 [src/lib/chains/supportedChainIds.ts](../../src/lib/chains/supportedChainIds.ts)；修 [src/lib/tokenPriceResolver.ts:30](../../src/lib/tokenPriceResolver.ts#L30) 改 import | 见 §10 #4；改完跑 `npm test -- tokenPriceResolver` 确保无回归 |
  | **B. 钱包栈 + SDK 依赖安装** | `package.json` 加 `@rainbow-me/rainbowkit`、`wagmi@^2`、`viem@^2`、`@aave/react`、`@aave/client`（**v5：`@tanstack/react-query@^5.95.0` 已装，跳过**） | 用 context7 skill 拉最新 LTS；`npm i` 后跑 `npm run build` 看 bundle 增量；SDK bundle spike 见 §10 #5 |
-| **C. Web3Provider 骨架** | 新建 [src/lib/wagmi/chains.ts](file:///Users/pabloli/Documents/code/aaveapy/src/lib/wagmi/chains.ts)、[src/lib/wagmi/config.ts](file:///Users/pabloli/Documents/code/aaveapy/src/lib/wagmi/config.ts)、[src/providers/Web3Provider.tsx](file:///Users/pabloli/Documents/code/aaveapy/src/providers/Web3Provider.tsx)；嵌入 [src/App.tsx](file:///Users/pabloli/Documents/code/aaveapy/src/App.tsx) | 依赖 A、B 完成 |
+| **C. Web3Provider 骨架** | 新建 [src/lib/wagmi/chains.ts](../../src/lib/wagmi/chains.ts)、[src/lib/wagmi/config.ts](../../src/lib/wagmi/config.ts)、[src/providers/Web3Provider.tsx](../../src/providers/Web3Provider.tsx)；嵌入 [src/App.tsx](../../src/App.tsx) | 依赖 A、B 完成 |
 
 A、B 完全独立，可并行；C 需等 A+B。
 
 ### Step 1 — Phase 1 (AAV-66) ✅ 已完成
 
 按 §3 Phase 1 实现：
-1. [src/lib/wagmi/watchModeConnector.ts](file:///Users/pabloli/Documents/code/aaveapy/src/lib/wagmi/watchModeConnector.ts) — Watch Mode connector + 单测
-2. [src/hooks/useWallet.ts](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/useWallet.ts) — 薄封装 + 单测
-3. [src/components/dashboard/Header.tsx](file:///Users/pabloli/Documents/code/aaveapy/src/components/dashboard/Header.tsx) — 集成 `<ConnectButton />` + Watch 入口
-4. ✅ [src/hooks/useCampaignAccess.ts](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/useCampaignAccess.ts) **已实现**（v5：最终命名，从 `useSideDataMeta().campaignAccess` 消费；草案中 `useMerklCampaignAccess.ts` 命名未采用）。✅ co-located 单测 `useCampaignAccess.test.ts` 已有 8 tests；✅ ReservesTable 准入标记 UI 已接入
-5. 联动 [src/hooks/reserves-table/usePortfolioToggle.ts](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/reserves-table/usePortfolioToggle.ts) 的 `whitelistMerklCampaignIds`
+1. [src/lib/wagmi/watchModeConnector.ts](../../src/lib/wagmi/watchModeConnector.ts) — Watch Mode connector + 单测
+2. [src/hooks/useWallet.ts](../../src/hooks/useWallet.ts) — 薄封装 + 单测
+3. [src/components/dashboard/Header.tsx](../../src/components/dashboard/Header.tsx) — 集成 `<ConnectButton />` + Watch 入口
+4. ✅ [src/hooks/useCampaignAccess.ts](../../src/hooks/useCampaignAccess.ts) **已实现**（v5：最终命名，从 `useSideDataMeta().campaignAccess` 消费；草案中 `useMerklCampaignAccess.ts` 命名未采用）。✅ co-located 单测 `useCampaignAccess.test.ts` 已有 8 tests；✅ ReservesTable 准入标记 UI 已接入
+5. 联动 [src/hooks/reserves-table/usePortfolioToggle.ts](../../src/hooks/reserves-table/usePortfolioToggle.ts) 的 `whitelistMerklCampaignIds`
 
 **Phase 1 Definition of Done**：
 - 验证 Gate（§11）4 项全绿
@@ -1019,28 +1019,28 @@ A、B 完全独立，可并行；C 需等 A+B。
 按 §3 Phase 2 实现。**Phase 2 不暴露 UI**（数据层 ready 即可），便于独立 ship 与回归。
 
 **SDK 首选路径实现顺序**：
-1. [src/lib/userData/sdkPositionMapper.ts](file:///Users/pabloli/Documents/code/aaveapy/src/lib/userData/sdkPositionMapper.ts) — `mapSdkPositionsToUserPositions` + 单测（核心挑战：SDK Position 按 spoke 聚合，需按 token 拆分）
-2. [src/lib/userData/chainIdLookup.ts](file:///Users/pabloli/Documents/code/aaveapy/src/lib/userData/chainIdLookup.ts) — reserveId 回写 + 单测
-3. [src/lib/userData/merklUserClient.ts](file:///Users/pabloli/Documents/code/aaveapy/src/lib/userData/merklUserClient.ts) — Merkl API 客户端 + zod 校验 + 单测
-4. [src/lib/userData/aaveUserClient.ts](file:///Users/pabloli/Documents/code/aaveapy/src/lib/userData/aaveUserClient.ts) — viem multicall fallback + 单测
-5. [src/hooks/useUserPositions.ts](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/useUserPositions.ts) — React Query hook（SDK 首选 → fallback → 报错）+ 单测
+1. [src/lib/userData/sdkPositionMapper.ts](../../src/lib/userData/sdkPositionMapper.ts) — `mapSdkPositionsToUserPositions` + 单测（核心挑战：SDK Position 按 spoke 聚合，需按 token 拆分）
+2. [src/lib/userData/chainIdLookup.ts](../../src/lib/userData/chainIdLookup.ts) — reserveId 回写 + 单测
+3. [src/lib/userData/merklUserClient.ts](../../src/lib/userData/merklUserClient.ts) — Merkl API 客户端 + zod 校验 + 单测
+4. [src/lib/userData/aaveUserClient.ts](../../src/lib/userData/aaveUserClient.ts) — viem multicall fallback + 单测
+5. [src/hooks/useUserPositions.ts](../../src/hooks/useUserPositions.ts) — React Query hook（SDK 首选 → fallback → 报错）+ 单测
 
 ### Step 3 — Phase 3 (AAV-62) ✅ 已完成
 
 ### Step 4 — Phase 4 (AAV-80) ✅ 已完成
 
-依赖 Phase 3。**强制复用** [PortfolioPanel.tsx](file:///Users/pabloli/Documents/code/aaveapy/src/components/dashboard/PortfolioPanel.tsx) + [PortfolioSummaryCard.tsx](file:///Users/pabloli/Documents/code/aaveapy/src/components/dashboard/PortfolioSummaryCard.tsx)，禁止新建并行面板。
+依赖 Phase 3。**强制复用** [PortfolioPanel.tsx](../../src/components/dashboard/PortfolioPanel.tsx) + [PortfolioSummaryCard.tsx](../../src/components/dashboard/PortfolioSummaryCard.tsx)，禁止新建并行面板。
 
 ### Step 5 — Phase 5 (HF, 单独 Linear Issue)
 
-新开 Linear issue，依赖 Phase 4 完成。扩展 [src/types/portfolio.ts](file:///Users/pabloli/Documents/code/aaveapy/src/types/portfolio.ts) 的 `PortfolioSummary` 加 `healthFactor?: number`。
+新开 Linear issue，依赖 Phase 4 完成。扩展 [src/types/portfolio.ts](../../src/types/portfolio.ts) 的 `PortfolioSummary` 加 `healthFactor?: number`。
 
 ### 多 agent 并行原则
 
 - **Step 0 A / B** 可分两个 PR 并行（无文件冲突）
 - **Step 0 C** 必须串行在 A+B 之后
 - Phase 1-5 严格串行（前一个 Definition of Done 通过才进下一个）
-- Phase 3 内部的"预览 Modal UI 重构" 与"导入逻辑"可拆 2 个 sub-agent 并行（前者改 [PortfolioPanel.tsx](file:///Users/pabloli/Documents/code/aaveapy/src/components/dashboard/PortfolioPanel.tsx)，后者改 [src/lib/userPositionMapper.ts](file:///Users/pabloli/Documents/code/aaveapy/src/lib/userPositionMapper.ts)）
+- Phase 3 内部的"预览 Modal UI 重构" 与"导入逻辑"可拆 2 个 sub-agent 并行（前者改 [PortfolioPanel.tsx](../../src/components/dashboard/PortfolioPanel.tsx)，后者改 [src/lib/userPositionMapper.ts](../../src/lib/userPositionMapper.ts)）
 
 ### Linear issue 拆解建议
 
@@ -1048,7 +1048,7 @@ A、B 完全独立，可并行；C 需等 A+B。
 |---|---|---|---|
 | 新 sub-issue：chainId 真理表抽取 | Step 0 A | 2-4h | 重构，必须先做 |
 | 新 sub-issue：钱包栈依赖 + bundle 评估 | Step 0 B | 2-4h | 含 bundle size 报告 |
-| **AAV-66 前端** | Step 0 C + Step 1 | 1-2d | Web3Provider + Watch Mode + 消费 `/api/meta/side-data.campaignAccess`（后端已实现，见 [aav_66_plan.md](file:///Users/pabloli/Documents/code/aaveapy/docs/plans/linear-issues/aav_66_plan.md)） |
+| **AAV-66 前端** | Step 0 C + Step 1 | 1-2d | Web3Provider + Watch Mode + 消费 `/api/meta/side-data.campaignAccess`（后端已实现，见 [aav_66_plan.md](../../docs/plans/linear-issues/aav_66_plan.md)） |
 | AAV-69 | Step 2 | 1-2d | SDK 首选（`@aave/react` useUserPositions）+ viem multicall fallback |
 | **AAV-62** | Step 3 | 0.5-1d | 连钱包 → 自动导入 Portfolio，预览 Modal |
 | AAV-80 | Step 4 | 0.5-1d | 复用现有面板 |
@@ -1060,7 +1060,7 @@ A、B 完全独立，可并行；C 需等 A+B。
 |---|---|---|
 | Bundle size +200KB 超阈值 | 警告 / 加载变慢 | Step 0 B 完成立即测；超阈值则用动态 import 把 RainbowKit 延迟加载 |
 | React Query 与现有 hooks 行为冲突 | 数据不一致 | 严格按 §10 #1 隔离策略：新代码用 RQ，旧 hooks 不动 |
-| Merkl `/v4/users/{addr}/rewards` schema 变更 | Phase 2 中断 | 在 [src/lib/userData/merklUserClient.ts](file:///Users/pabloli/Documents/code/aaveapy/src/lib/userData/merklUserClient.ts) 加 zod 校验；变更立即 throw |
+| Merkl `/v4/users/{addr}/rewards` schema 变更 | Phase 2 中断 | 在 [src/lib/userData/merklUserClient.ts](../../src/lib/userData/merklUserClient.ts) 加 zod 校验；变更立即 throw |
 | Watch Mode 被误用做交易 | 用户混淆 | UI 强制 "watching" 标签 + 任何签名 hook 抛 throw |
 | 多链 fetch 部分失败 | UX 不清晰 | `UserPositionsResult.perChain[]` 明确每链状态，UI 显示失败链 banner |
 | SDK GraphQL 宕机 / CORS 阻断 | Phase 2 SDK 路径不可用 | 自动降级至 viem multicall fallback；`useUserPositions` 内部 catch → 切换路径；CORS 需 §10 #6 浏览器实测确认 |
@@ -1075,9 +1075,9 @@ A、B 完全独立，可并行；C 需等 A+B。
 npm run lint && npm test && npm run build && npx tsc --noEmit
 ```
 
-另对照 [docs/conventions/frontend-regression-checklist.md](file:///Users/pabloli/Documents/code/aaveapy/docs/conventions/frontend-regression-checklist.md)。
+另对照 [docs/conventions/frontend-regression-checklist.md](../../docs/conventions/frontend-regression-checklist.md)。
 
-新增的 hook / lib 必须有 co-located 单测（[reserves-table/](file:///Users/pabloli/Documents/code/aaveapy/src/hooks/reserves-table) 模式）：
+新增的 hook / lib 必须有 co-located 单测（[reserves-table/](../../src/hooks/reserves-table) 模式）：
 - `useWallet.test.ts`
 - `useCampaignAccess.test.ts`（v5：最终命名；含 whitelist hit/miss、blacklist hit/miss、空数据 fallback）
 - `useUserMerklRewards.test.ts`
