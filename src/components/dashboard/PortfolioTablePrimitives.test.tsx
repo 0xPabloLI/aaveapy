@@ -72,7 +72,7 @@ describe('CompactInput — read-only side positions', () => {
     });
 
     expect(screen.getByText('1,234.56')).toBeInTheDocument();
-    expect(screen.getByLabelText(/borrow.*read-only.*Borrow unavailable/i)).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /borrow.*read-only.*Borrow unavailable/i })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Switch to token input/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     const staticValue = screen.getByTestId('read-only-side-value');
@@ -90,7 +90,7 @@ describe('CompactInput — read-only side positions', () => {
     expect(screen.getByText('1,500')).toBeInTheDocument();
     expect(screen.getByText('1,000.00')).toBeInTheDocument();
     expect(screen.getByText('→')).toBeInTheDocument();
-    expect(screen.getByLabelText(/wallet 1,000.00 USD → 1,500 USD.*read-only/i)).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /wallet 1,000.00 USD → 1,500 USD.*read-only/i })).toBeInTheDocument();
   });
 
   it('does not duplicate a read-only baseline when the override equals the wallet', () => {
@@ -133,8 +133,11 @@ describe('CompactInput — read-only side positions', () => {
 
     expect(screen.getByText('—')).toBeInTheDocument();
     expect(screen.queryByText('0')).not.toBeInTheDocument();
-    expect(screen.getByTestId('read-only-lock')).toBeInTheDocument();
-    expect(screen.getByLabelText(/no position.*read-only.*Borrow unavailable/i)).toBeInTheDocument();
+    const lock = screen.getByTestId('read-only-lock');
+    expect(lock.tagName).toBe('BUTTON');
+    expect(lock).toHaveAccessibleName(/Read-only: Borrow unavailable/i);
+    expect((lock as HTMLButtonElement).tabIndex).toBe(0);
+    expect(screen.getByRole('group', { name: /no position.*read-only.*Borrow unavailable/i })).toBeInTheDocument();
   });
 
   it('applies the same read-only position rendering to the supply side', () => {
@@ -146,7 +149,7 @@ describe('CompactInput — read-only side positions', () => {
     });
 
     expect(screen.getByText('500.00')).toBeInTheDocument();
-    expect(screen.getByLabelText(/supply.*read-only.*Supply unavailable/i)).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /supply.*read-only.*Supply unavailable/i })).toBeInTheDocument();
   });
 
   it('keeps an unmodified editable wallet position neutral instead of showing a red decrease', () => {
