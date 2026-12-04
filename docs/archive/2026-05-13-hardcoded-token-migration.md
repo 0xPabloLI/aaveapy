@@ -122,7 +122,7 @@ h-7 已有 `--ds-chip-h`，但需甄别：chip 语义用 `--ds-chip-h`，icon-si
 - 第三方依赖引入、构建流程变更
 
 唯一的安全考量是**运行时可靠性**：`h-8` 由 Tailwind 编译为静态 `height: 2rem`，替换为 `h-[var(--ds-control-h)]` 后变为 `height: var(--ds-control-h)`，依赖 CSS 变量在运行时存在。若 token 定义被误删，所有 26 处 h-8 元素会塌缩为高度 0。缓解措施：
-- Token 定义在 [index.css `@layer base :root`](file:///Users/pabloli/Documents/code/aaveapy/src/index.css#L8-L128) 中，不会被 Tree-shaking 移除
+- Token 定义在 [index.css `@layer base :root`](../../src/index.css#L8-L128) 中，不会被 Tree-shaking 移除
 - 建议在 PR 描述中注明新增 token 的「不可删除」约束
 
 ### 收益分级
@@ -179,7 +179,7 @@ h-7 已有 `--ds-chip-h`，但需甄别：chip 语义用 `--ds-chip-h`，icon-si
 
 **⚠️ 为什么只有 2 处 Input 需要用任意属性语法：**
 
-shadcn `<Input>` 组件内部应用了 `ds-text-16`（[input.tsx:L21](file:///Users/pabloli/Documents/code/aaveapy/src/components/ui/input.tsx#L21)）。要缩小到 11px，必须用 `!important` 覆盖。但 `!ds-text-11` 会把 line-height 也标为 `!important`，导致：
+shadcn `<Input>` 组件内部应用了 `ds-text-16`（[input.tsx:L21](../../src/components/ui/input.tsx#L21)）。要缩小到 11px，必须用 `!important` 覆盖。但 `!ds-text-11` 会把 line-height 也标为 `!important`，导致：
 
 ```
 !ds-text-11 → line-height: 13.75px !important   ← 与 leading-4 冲突
@@ -223,7 +223,7 @@ shadcn `<Input>` 组件内部应用了 `ds-text-16`（[input.tsx:L21](file:///Us
 
 > **注意**：`--ds-seg-track-h: 2rem` 已存在（等于 h-8），但语义限定为 segmented toggle 轨道高度，不可复用于通用控件。`--ds-control-h` 是其语义对应的通用版。同理 `--ds-space-8/9/10/11` 值相同但语义为间距，不可复用。
 >
-> **对齐契约**：`--ds-control-h` 与 `--ds-seg-track-h` 的值必须保持同步（当前均为 `2rem`）。设计规范 [§5.1](file:///Users/pabloli/Documents/code/aaveapy/docs/design/DESIGN-SYSTEM-REFERENCE.md#L341-L366) 明确要求分段控制器高度与同行输入框对齐 — 这两个 token 是同一物理约束的两个语义表述。在 `:root` 中添加注释标注此约束：
+> **对齐契约**：`--ds-control-h` 与 `--ds-seg-track-h` 的值必须保持同步（当前均为 `2rem`）。设计规范 [§5.1](../../docs/design/DESIGN-SYSTEM-REFERENCE.md#L341-L366) 明确要求分段控制器高度与同行输入框对齐 — 这两个 token 是同一物理约束的两个语义表述。在 `:root` 中添加注释标注此约束：
 
 ```css
 /* --ds-control-h 与 --ds-seg-track-h 值必须保持同步，确保分段控制器与同行输入框对齐 */
@@ -296,7 +296,7 @@ InkAprCalculator 的桌面/移动 FDV 输入区域同时涉及 Phase 1 和 Phase
 - `ds-text-N !leading-none` 适用于大多数场景：专用工具类可读性好，`!leading-none` 显式声明 "我覆盖了 ds-text-N 的 line-height"
 - `![font-size:var(--ds-text-11)]` 适用于 shadcn 组件覆盖场景：需要 `!important` 在 font-size 上但必须避免 line-height `!important`
 
-> 项目中已有先例：[InkAprCalculator L474](file:///Users/pabloli/Documents/code/aaveapy/src/components/dashboard/InkAprCalculator.tsx#L474) 使用 `[font-size:11px]`，证明此语法可在当前 Tailwind 构建中正常工作。
+> 项目中已有先例：[InkAprCalculator L474](../../src/components/dashboard/InkAprCalculator.tsx#L474) 使用 `[font-size:11px]`，证明此语法可在当前 Tailwind 构建中正常工作。
 
 ### 第 1 层：className 断言回归守卫（Vitest 组件测试）
 

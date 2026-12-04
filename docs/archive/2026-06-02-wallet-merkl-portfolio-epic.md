@@ -118,7 +118,7 @@ Minus 按钮条件逻辑：wallet 来源 → toggleHidden；manual 来源 → �
 #### V3 SDK
 - **前端包**：`@aave/react@^0.9.1`（npm `@latest` tag）— 封装了 `@aave/client@0.11.0` + React hooks + AaveProvider
 - **后端包**：`@aave/client@^0.6.1`（纯 client，无 React）
-- **官方 V3 前端同款**（`/Users/pabloli/Documents/code/interface/` 已验证：`@aave/react@0.9.1` + `@aave/graphql@0.12.0` + `@aave/contract-helpers@1.38.0`）
+- **官方 V3 前端同款**（`https://github.com/aave/interface/tree/d5fed9d9c5f3b4b7dcc6e0aefed96453c8021e49` 已验证：`@aave/react@0.9.1` + `@aave/graphql@0.12.0` + `@aave/contract-helpers@1.38.0`）
 - **仓位路径 B（推荐）**：`userSupplies` + `userBorrows` 独立查询（字段完整：isCollateral/apy/balance.usd/debt.usd/currency）
 - **仓位路径 A（补充）**：`markets({ chainIds, user })` → `Market.userState`（聚合指标：healthFactor/netAPY/netWorth）
 - **Client 创建**：`AaveClient.create({ environment: production })`
@@ -191,11 +191,11 @@ Minus 按钮条件逻辑：wallet 来源 → toggleHidden；manual 来源 → �
 - `package.json` — **需新增 `@aave/react@^0.9.1` + `@aave/react@^4.2.0`**
 
 ### Aave SDK 本地源码（只读参考）
-- V3 官方前端：`/Users/pabloli/Documents/code/interface/`（`@aave/react@0.9.1` 用法参考）
-- V4 SDK monorepo：`/Users/pabloli/Documents/code/aave-v4-sdk/`（4.2.0，hooks + fragments 源码）
+- V3 官方前端：`https://github.com/aave/interface/tree/d5fed9d9c5f3b4b7dcc6e0aefed96453c8021e49`（`@aave/react@0.9.1` 用法参考）
+- V4 SDK monorepo：`https://github.com/aave/aave-v4-sdk/tree/79f7e6427dcf4a8784967a9b723d990abd6c7af5`（4.2.0，hooks + fragments 源码）
   - `packages/graphql/src/fragments/` — V4 类型定义（user.ts / rewards.ts / common.ts / reserve.ts）
   - `packages/react/src/` — V4 React hooks（user.ts / rewards.ts）
-- 后端 repo：`/Users/pabloli/Documents/code/aave-protocol-analysis/`（`@aave/client` dual-version 策略参考，后端 V3 用 `@aave/client@^0.6.1`，V4 用 `@aave/client@^4.2.0`，均为纯 client 非 React）
+- 后端 repo：`https://github.com/0xPabloLI/aave-protocol-analysis`（`@aave/client` dual-version 策略参考，后端 V3 用 `@aave/client@^0.6.1`，V4 用 `@aave/client@^4.2.0`，均为纯 client 非 React）
 
 ### 准入标记相关（M3）
 - `src/hooks/useCampaignAccess.ts` (69行) — `getUserCampaignStatus()` + `useCampaignAccess()` hook
