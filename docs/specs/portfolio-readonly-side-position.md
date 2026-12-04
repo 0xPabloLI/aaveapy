@@ -42,10 +42,10 @@ token override 但 `tokenPriceInUsd` 缺失或 `<= 0` 时，token 数量无法�
 
 只读态的视觉与可访问性：
 
-- 使用静态文本（不是 `readOnly` input），不可聚焦、不可输入；添加 `aria-label` 说明 side / 币种 / 数值 / 单位 / 只读原因。
+- 使用静态文本（不是 `readOnly` input），不可聚焦、不可输入；外层 `role="group"` 承载 `aria-label`，说明 side / 币种 / 数值 / 单位 / 只读原因，避免 `aria-label` 落在 generic span 上失效。
 - 有 override 且有效值与 wallet 的差超过 `DELTA_EPSILON` 时才显示 `wallet → effective`；否则只显示一次有效值，避免同一数字重复两遍。
 - 显示静态单位标记（`$` 或 `T`），不需要用户从上下文猜单位。
-- 显示原因用 lock 图标 + hover Tooltip；静态文本不承担焦点，也不依赖点击触发。
+- 显示原因用 lock 图标 + Tooltip；lock 是独立的 focusable button，hover/focus 都可展示原因，静态文本本身不承担焦点。
 - 不再用整格 `opacity-40` 压暗数据；静态文本用 muted text + lock 表达不可编辑，不用输入框式边框/底色，避免再次看起来像可点击输入框。
 
 ## Modified Files Impact
@@ -102,6 +102,6 @@ token override 但 `tokenPriceInUsd` 缺失或 `<= 0` 时，token 数量无法�
 
 ## Follow-up (2026-12-04)
 
-- 验收反馈：只读侧虽然值不可修改，但仍可点击聚焦并出现输入光标，交互上仍像输入框。已改为静态文本渲染：不渲染 `input`、不可聚焦、不可输入；保留 lock、单位、wallet baseline 与 hover tooltip。
+- 验收反馈：只读侧虽然值不可修改，但仍可点击聚焦并出现输入光标，交互上仍像输入框。已改为静态文本渲染：不渲染 `input`、不可聚焦、不可输入；保留 lock（可聚焦，hover/focus 显示原因）、单位、wallet baseline。
 - 组件测试新增断言：只读侧不存在 `textbox`，值通过静态 `read-only-side-value` 呈现；集成测试由 `toHaveValue` 改为 `toHaveTextContent`。
-- 浏览器 harness 复核（2026-12-04）：3 个只读值均为 `SPAN`，无 `tabindex`、无边框/底色；页面只剩 1 个 editable input，`[role="textbox"]` 数量为 0；点击只读值后 `document.activeElement` 为 `BODY`，键盘输入 `123` 后只读值与 editable input 均未变化；`pageErrors=[]`。
+- 浏览器 harness 复核（2026-12-04）：3 个只读值均为 `SPAN`，无 `tabindex`、无边框/底色；外层 group 提供可访问名称，lock 为可聚焦 button；页面只剩 1 个 editable input，`[role="textbox"]` 数量为 0；点击只读值后 `document.activeElement` 为 `BODY`，键盘输入 `123` 后只读值与 editable input 均未变化；`pageErrors=[]`。

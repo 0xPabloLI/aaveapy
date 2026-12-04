@@ -229,7 +229,11 @@ function ReadOnlySideValue({ view, side, tokenSymbol, reason }: ReadOnlySideValu
   const label = `${side} position for ${tokenSymbol}: ${positionLabel} (read-only). ${reason}`;
 
   return (
-    <div className="flex min-w-0 items-center gap-0.5 py-1 md:py-0">
+    <div
+      role="group"
+      aria-label={label}
+      className="flex min-w-0 items-center gap-0.5 py-1 md:py-0"
+    >
       <span aria-hidden className="shrink-0 ds-text-9 font-semibold text-muted-foreground/60">
         {view.valueUnit === 'usd' ? '$' : 'T'}
       </span>
@@ -239,24 +243,30 @@ function ReadOnlySideValue({ view, side, tokenSymbol, reason }: ReadOnlySideValu
           <span className={cn('ml-0.5', directionArrowClass(view.direction))}>→</span>
         </span>
       )}
+      <span
+        data-testid="read-only-side-value"
+        className={cn(
+          'h-9 md:h-5 w-full min-w-[2rem] flex-1 ds-text-11 tabular-nums text-muted-foreground px-1 flex items-center cursor-default select-text whitespace-nowrap overflow-hidden',
+          !view.valueText && 'italic text-muted-foreground/40',
+        )}
+      >
+        {view.valueText || '—'}
+      </span>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span
-            data-testid="read-only-side-value"
-            className={cn(
-              'h-9 md:h-5 w-full min-w-[2rem] flex-1 ds-text-11 tabular-nums text-muted-foreground px-1 flex items-center cursor-default select-text whitespace-nowrap overflow-hidden text-ellipsis',
-              !view.valueText && 'italic text-muted-foreground/40',
-            )}
-            aria-label={label}
+          <button
+            type="button"
+            data-testid="read-only-lock"
+            aria-label={`Read-only: ${reason}`}
+            className="inline-flex h-9 w-9 shrink-0 cursor-auto items-center justify-center rounded text-muted-foreground/60 transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:h-5 md:w-5"
           >
-            {view.valueText || '—'}
-          </span>
+            <Lock className="size-3" aria-hidden />
+          </button>
         </TooltipTrigger>
         <TooltipContent side="top" className="ds-text-11">
           {reason}
         </TooltipContent>
       </Tooltip>
-      <Lock data-testid="read-only-lock" className="size-3 shrink-0 text-muted-foreground/60" aria-hidden />
     </div>
   );
 }
