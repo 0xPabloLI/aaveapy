@@ -11,7 +11,8 @@ Portfolio 的 side cell 把「能否编辑」和「有没有仓位」混在同�
 **仓位数据与可编辑性是正交的。**
 
 - 只要 side 里有仓位（钱包基线或手工金额），无论该 side 当前是否允许编辑，都必须渲染出有效仓位值。
-- 不允许编辑时，输入控件改为只读：保留数值、单位、钱包基线（有 override 时）与不可用原因；不提供编辑/清空/单位切换。
+- 不允许编辑时，不再渲染 `input`：该侧改为静态文本展示，保留数值、单位、钱包基线（有 override 时）与不可用原因；不提供编辑/清空/单位切换。
+- 静态文本不可聚焦、不可输入，点击不会进入编辑态；数值仍可用鼠标选择复制。
 - 有效仓位值从统一 view model 推导，不在 JSX 里各自判断 `amount` / `walletValue`：
 
 ```ts
@@ -41,18 +42,19 @@ token override 但 `tokenPriceInUsd` 缺失或 `<= 0` 时，token 数量无法�
 
 只读态的视觉与可访问性：
 
-- 使用 `readOnly` input（不是 `disabled`），保留可聚焦、可复制的数值；添加 `aria-label` 说明 side / 币种 / 数值 / 单位 / 只读原因。
+- 使用静态文本（不是 `readOnly` input），不可聚焦、不可输入；外层 `role="group"` 承载 `aria-label`，说明 side / 币种 / 数值 / 单位 / 只读原因，避免 `aria-label` 落在 generic span 上失效。
 - 有 override 且有效值与 wallet 的差超过 `DELTA_EPSILON` 时才显示 `wallet → effective`；否则只显示一次有效值，避免同一数字重复两遍。
 - 显示静态单位标记（`$` 或 `T`），不需要用户从上下文猜单位。
-- 显示原因用 lock 图标 + Tooltip；Tooltip trigger 是可聚焦的 input，不依赖 hover。
-- 不再用整格 `opacity-40` 压暗数据；改用 neutral read-only surface + muted text，保证数值可读。
+- 显示原因用 lock 图标 + Tooltip；lock 是独立的 focusable button，hover/focus 都可展示原因，静态文本本身不承担焦点。
+- 不再用整格 `opacity-40` 压暗数据；静态文本用 muted text + lock 表达不可编辑，不用输入框式边框/底色，避免再次看起来像可点击输入框。
+- 长余额在窄列允许换行（`break-all`），不裁切尾数；静态文本仍不可聚焦，lock 保留只读原因。
 
 ## Modified Files Impact
 
 | 文件 | 修改内容 | 风险等级 | 评估 |
 |------|---------|---------|------|
 | `src/lib/portfolioSideDisplay.ts` | 新建纯 view model（有效值 / 单位 / 方向 / 是否有仓位） | Low | 新文件，无既有消费者；纯函数可单测 |
-| `src/components/dashboard/PortfolioTablePrimitives.tsx` | `CompactInput` 读态改为渲染 view model；`disabled` → `readOnly` 语义；编辑态复用同一方向计算 | Medium | 桌面 / 移动共用；现有编辑行为保持不变，仅修正空 override 的箭头与读态展示；单测 + 组件测试覆盖 |
+| `src/components/dashboard/PortfolioTablePrimitives.tsx` | `CompactInput` 读态改为静态文本渲染；`disabled` → `readOnly` 语义；编辑态复用同一方向计算 | Medium | 桌面 / 移动共用；现有编辑行为保持不变，仅修正空 override 的箭头与读态展示；单测 + 组件测试覆盖 |
 | `src/components/dashboard/PortfolioUnifiedTable.tsx` | 调用点改为 `readOnly` / `readOnlyReason` | Low | 仅重命名 props，`disabledNotice` 计算不变 |
 | `src/components/dashboard/MobilePortfolioCard.tsx` | 调用点改为 `readOnly` / `readOnlyReason` | Low | 同上；与桌面共享同一组件 |
 | `src/lib/portfolioSimulator.ts` | 无代码修改 | N/A | 仅新增回归测试，钉住「只读不改计算」 |
@@ -98,3 +100,9 @@ token override 但 `tokenPriceInUsd` 缺失或 `<= 0` 时，token 数量无法�
 - 全量门：`npm test`（4560 passed / 14 skipped / 6 todo）、`npm run typecheck`、`npm run lint`（0 errors；既有 complexity warnings）、`npm run build` + CSP check 均通过。
 - 浏览器 harness：桌面 + 390px 截图，read-only 值 `["1,234.56","1,500","2,000","","1,500"]`，`pageErrors=[]`；wallet + override 的 aria 为 `wallet 1,000.00 USD → 1,500 USD (read-only). Borrow unavailable`；tooltip 为 `Borrow unavailable`；120px 窄列无溢出。
 - 观察项：harness 手动加 `.dark` 后立刻截图，editable input 因 `transition-colors` 仍处于中间态；600ms 后 computed color 为 `rgb(245, 245, 244)`，read-only 为 `rgb(182, 182, 175)`。不作为本改动的问题处理。
+
+## Follow-up (2026-12-04)
+
+- 验收反馈：只读侧虽然值不可修改，但仍可点击聚焦并出现输入光标，交互上仍像输入框。已改为静态文本渲染：不渲染 `input`、不可聚焦、不可输入；保留 lock（可聚焦，hover/focus 显示原因）、单位、wallet baseline。
+- 组件测试新增断言：只读侧不存在 `textbox`，值通过静态 `read-only-side-value` 呈现；集成测试由 `toHaveValue` 改为 `toHaveTextContent`。
+- 浏览器 harness 复核（2026-12-04）：3 个只读值均为 `SPAN`，无 `tabindex`、无边框/底色；外层 group 提供可访问名称，lock 为可聚焦 button；页面只剩 1 个 editable input，`[role="textbox"]` 数量为 0；点击只读值后 `document.activeElement` 为 `BODY`，键盘输入 `123` 后只读值与 editable input 均未变化；`pageErrors=[]`。

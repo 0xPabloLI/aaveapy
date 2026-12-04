@@ -51,6 +51,6 @@ Historical lessons from working on Portfolio simulation, table layout, and UI co
 
 ## Read-only side position (2026-12-03)
 - **仓位数据 ≠ 可编辑性**：`PortfolioSideData.amount` 是用户 override，钱包同步仓位只写在 `walletValue`、`amount` 保持空串。任何 `disabled` / `readOnly` 分支直接渲染 `amount` 都会把钱包仓位抹成空白。读态必须从同一 view model（`resolvePortfolioSideView`）取有效值，不能各自判断 `amount` / `walletValue`。
-- **`readOnly` 不是 `disabled`**：不可编辑时用 `readOnly` input 保留数值可聚焦、可复制和 tooltip 焦点触发；整格 `opacity-40` 会让已有数据不可读。原因用 lock 图标 + Tooltip 表达，数据本身保持正常对比度。
+- **不可编辑就用静态文本，不要用 `readOnly` input**：`readOnly` input 仍可聚焦、出现光标，交互上像输入框；读态应渲染不可聚焦、不可输入的静态文本（可鼠标选择复制）；原因用独立的可聚焦 lock button + Tooltip 表达，兼顾键盘可达性。整格 `opacity-40` 会让已有数据不可读，数据本身保持正常对比度。
 - **空 override 的方向语义**：`amount === ''` 表示「沿用 wallet」，不是 0。方向计算必须先把空串解析为 wallet 再比较，否则钱包仓位未修改时箭头会误显示为红色下降。方向与显示值收进纯函数后，桌面/移动/读态/编辑态无法各自漂移。
 - **baseline 只在有差异时显示**：读态 `wallet → effective` 只在 override 与 wallet 不同时出现；相等时重复两遍同一数字只增加噪声。Spec：`docs/specs/portfolio-readonly-side-position.md`。

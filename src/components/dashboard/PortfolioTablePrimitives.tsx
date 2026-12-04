@@ -214,8 +214,8 @@ interface ReadOnlySideValueProps {
 /**
  * Read-only side cell. Position data survives even when editing is
  * unavailable: the effective value is always rendered, the wallet baseline is
- * shown only when an override exists, and the value stays focusable/copyable
- * so its tooltip does not depend on hover.
+ * shown only when an override exists, and the value is a static text surface —
+ * not a focusable input — so a click cannot put the cell into edit mode.
  */
 function ReadOnlySideValue({ view, side, tokenSymbol, reason }: ReadOnlySideValueProps) {
   const unitLabel = view.valueUnit === 'usd' ? 'USD' : tokenSymbol;
@@ -229,7 +229,11 @@ function ReadOnlySideValue({ view, side, tokenSymbol, reason }: ReadOnlySideValu
   const label = `${side} position for ${tokenSymbol}: ${positionLabel} (read-only). ${reason}`;
 
   return (
-    <div className="flex min-w-0 items-center gap-0.5 py-1 md:py-0">
+    <div
+      role="group"
+      aria-label={label}
+      className="flex min-w-0 items-center gap-0.5 py-1 md:py-0"
+    >
       <span aria-hidden className="shrink-0 ds-text-9 font-semibold text-muted-foreground/60">
         {view.valueUnit === 'usd' ? '$' : 'T'}
       </span>
@@ -239,21 +243,30 @@ function ReadOnlySideValue({ view, side, tokenSymbol, reason }: ReadOnlySideValu
           <span className={cn('ml-0.5', directionArrowClass(view.direction))}>→</span>
         </span>
       )}
+      <span
+        data-testid="read-only-side-value"
+        className={cn(
+          'min-h-9 md:min-h-5 w-full min-w-[2rem] flex-1 ds-text-11 tabular-nums text-muted-foreground px-1 flex items-center cursor-default select-text whitespace-normal break-all leading-tight',
+          !view.valueText && 'italic text-muted-foreground/40',
+        )}
+      >
+        {view.valueText || '—'}
+      </span>
       <Tooltip>
         <TooltipTrigger asChild>
-          <input
-            value={view.valueText}
-            readOnly
-            placeholder="—"
-            className="h-9 md:h-5 w-full min-w-[2rem] flex-1 rounded ds-text-11 tabular-nums placeholder:text-muted-foreground/40 placeholder:italic border border-border/30 bg-muted/20 text-muted-foreground px-1 cursor-auto transition-colors md:hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            aria-label={label}
-          />
+          <button
+            type="button"
+            data-testid="read-only-lock"
+            aria-label={`Read-only: ${reason}`}
+            className="inline-flex h-11 w-11 -my-1 shrink-0 cursor-auto items-center justify-center rounded text-muted-foreground/60 transition-colors active:bg-muted/40 active:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:my-0 md:h-5 md:w-5 md:hover:bg-muted/40 md:hover:text-foreground"
+          >
+            <Lock className="size-3" aria-hidden />
+          </button>
         </TooltipTrigger>
         <TooltipContent side="top" className="ds-text-11">
           {reason}
         </TooltipContent>
       </Tooltip>
-      <Lock data-testid="read-only-lock" className="size-3 shrink-0 text-muted-foreground/60" aria-hidden />
     </div>
   );
 }
