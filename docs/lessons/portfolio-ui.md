@@ -48,3 +48,9 @@ Historical lessons from working on Portfolio simulation, table layout, and UI co
 - **"Token" → "Reserve" 命名更准确**：表格每行 = 一个 Aave Reserve（某链某资产的借贷池），不是 Token（一个 Token 可跨多链有多个 Reserve）。"Reserve" 是 Aave 协议精确术语。同时 Header text-left→text-center 与其他列统一。**教训：UI 标签应使用领域精确术语，不要用泛化的近似词——"Token" 是 ERC-20 概念，"Reserve" 是 Aave 协议概念，两者不同。**
 - **Reserve 列 `pr-2` → `pr-3` 补偿减号按钮视觉不对称**：左侧有 minus 按钮（`gap-1`=4px），`pl-2`(8px)+gap(4px)=12px 左侧总空间，右侧 `pr-2`(8px) 显得局促。`pr-3`(12px) 使两侧视觉平衡。**教训：当列内有额外 UI 元素（按钮、icon）占用空间时，padding 需要考虑这些元素的实际视觉占用，不能只看 CSS padding 值。**
 - **Input Supply header `<th>` GROUP_SEP 遗漏**：§4.4 rule 1 要求 GROUP_SEP 必须出现在每个模块的首列，但 Input 模块的 Supply `<th>` 漏了 `border-l border-border/60`，而 Native/Incentive/Total/Earn 都有。**教训：修改边框规则后必须逐模块、逐行（header row 1/2、body、tfoot）对照清单验证，"看一眼觉得对"不够——需要 Playwright 逐 td 检查 computed style。**
+
+## Read-only side position (2026-12-03)
+- **仓位数据 ≠ 可编辑性**：`PortfolioSideData.amount` 是用户 override，钱包同步仓位只写在 `walletValue`、`amount` 保持空串。任何 `disabled` / `readOnly` 分支直接渲染 `amount` 都会把钱包仓位抹成空白。读态必须从同一 view model（`resolvePortfolioSideView`）取有效值，不能各自判断 `amount` / `walletValue`。
+- **`readOnly` 不是 `disabled`**：不可编辑时用 `readOnly` input 保留数值可聚焦、可复制和 tooltip 焦点触发；整格 `opacity-40` 会让已有数据不可读。原因用 lock 图标 + Tooltip 表达，数据本身保持正常对比度。
+- **空 override 的方向语义**：`amount === ''` 表示「沿用 wallet」，不是 0。方向计算必须先把空串解析为 wallet 再比较，否则钱包仓位未修改时箭头会误显示为红色下降。方向与显示值收进纯函数后，桌面/移动/读态/编辑态无法各自漂移。
+- **baseline 只在有差异时显示**：读态 `wallet → effective` 只在 override 与 wallet 不同时出现；相等时重复两遍同一数字只增加噪声。Spec：`docs/specs/portfolio-readonly-side-position.md`。

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import MobilePortfolioCard from './MobilePortfolioCard';
@@ -92,8 +92,8 @@ const makeActions = (): PortfolioSimulationActions => ({
   deleteSnapshot: vi.fn(),
 });
 
-function renderCard(entries: PortfolioReserveEntry[]) {
-  const reserves = entries.map((e) => makeReserve(e.tokenSymbol));
+function renderCard(entries: PortfolioReserveEntry[], reserveOverrides: Partial<ReserveWithSpread> = {}) {
+  const reserves = entries.map((e) => ({ ...makeReserve(e.tokenSymbol), ...reserveOverrides }));
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <TooltipProvider>
@@ -352,5 +352,23 @@ describe('MobilePortfolioCard — P2+P3 polish (AAV-1186)', () => {
     if (incentiveSpan && !incentiveSpan.className.includes('text-foreground/50')) {
       expect(incentiveSpan.className).toMatch(/ds-text-emerald-600-70|ds-text-brand-cyan-70/);
     }
+  });
+});
+
+describe('MobilePortfolioCard — read-only side positions', () => {
+  afterEach(() => cleanup());
+
+  it('keeps an existing wallet borrow position visible on the borrow tab when borrowing is unavailable', () => {
+    const entry: PortfolioReserveEntry = {
+      ...makeEntry('USDC'),
+      supply: { ...EMPTY_SIDE },
+      borrow: { amount: '', inputMode: 'usd', walletValue: 1234.56 },
+    };
+    renderCard([entry], { borrowDisabled: true });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Borrow' }));
+
+    const borrowInput = screen.getByLabelText(/borrow position for USDC.*read-only.*Borrow unavailable/i);
+    expect(borrowInput).toHaveValue('1,234.56');
   });
 });

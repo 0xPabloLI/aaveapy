@@ -624,6 +624,22 @@ describe('simulatePortfolioFromEntries', () => {
     expect(largeResult.results[0].nativePercent).toBeGreaterThan(smallResult.results[0].nativePercent);
   });
 
+  it('borrow-disabled reserve keeps a wallet borrow in results and summary', () => {
+    const reserve = makeRateCalcReserve({ borrowDisabled: true, borrowable: '0' });
+    const entry = makeEntry({
+      supply: { amount: '10000', inputMode: 'usd', walletValue: null },
+      borrow: { amount: '', inputMode: 'usd', walletValue: 2500 },
+    });
+
+    const { results, summary } = simulatePortfolioFromEntries(
+      baseEntriesSimArgs({ entries: [entry], reserves: [reserve] }),
+    );
+
+    const borrow = results.find((result) => result.side === 'borrow');
+    expect(borrow?.amountUsd).toBe(2500);
+    expect(summary.totalBorrowUsd).toBeCloseTo(2500);
+  });
+
   it('v4 Hub: hubBorrowed + hubSupplied raise supply rate vs per-spoke baseline', () => {
     const baseReserve = makeRateCalcReserve({
       reserveId: 'r-usdc-v4',

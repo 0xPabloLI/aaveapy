@@ -16,11 +16,16 @@
  *   Amber = binding cap, muted = informational.
  */
 import { useCallback, useRef } from 'react';
-import { Eraser } from 'lucide-react';
+import { Eraser, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatNumberInput, parseNumberInput } from '@/lib/numberFormat';
 import { formatConvertedAmount } from '@/lib/portfolioCalculator';
 import { cnDsInputSurface } from '@/lib/dsInputSurface';
+import {
+  resolvePortfolioSideView,
+  type PortfolioSideDirection,
+  type PortfolioSideView,
+} from '@/lib/portfolioSideDisplay';
 import {
   formatPercent,
   formatUsd,
@@ -41,8 +46,6 @@ import {
 } from '@/lib/portfolioCapWarnings';
 
 /* ── Constants ───────────────────────────────────────────────────── */
-
-export const DELTA_EPSILON = 0.005;
 
 /* ── Metric value with simulation tooltip ───────────────────────── */
 
@@ -195,6 +198,66 @@ export function WarningMarker({ warnings }: { warnings: PortfolioCapWarning[] })
 
 /* ── Compact table input ─────────────────────────────────────────── */
 
+function directionArrowClass(direction: PortfolioSideDirection): string {
+  if (direction === 'up') return 'text-emerald-600 dark:text-emerald-400';
+  if (direction === 'down') return 'text-red-500 dark:text-red-400';
+  return 'text-muted-foreground';
+}
+
+interface ReadOnlySideValueProps {
+  view: PortfolioSideView;
+  side: 'supply' | 'borrow';
+  tokenSymbol: string;
+  reason: string;
+}
+
+/**
+ * Read-only side cell. Position data survives even when editing is
+ * unavailable: the effective value is always rendered, the wallet baseline is
+ * shown only when an override exists, and the value stays focusable/copyable
+ * so its tooltip does not depend on hover.
+ */
+function ReadOnlySideValue({ view, side, tokenSymbol, reason }: ReadOnlySideValueProps) {
+  const unitLabel = view.valueUnit === 'usd' ? 'USD' : tokenSymbol;
+  const walletUnitLabel = view.walletUnit === 'usd' ? 'USD' : tokenSymbol;
+  const hasBaseline = view.hasWallet && view.hasOverride && view.direction !== 'flat';
+  const positionLabel = hasBaseline
+    ? `wallet ${view.walletText} ${walletUnitLabel} → ${view.valueText} ${unitLabel}`
+    : view.valueText
+      ? `${view.valueText} ${unitLabel}`
+      : 'no position';
+  const label = `${side} position for ${tokenSymbol}: ${positionLabel} (read-only). ${reason}`;
+
+  return (
+    <div className="flex min-w-0 items-center gap-0.5 py-1 md:py-0">
+      <span aria-hidden className="shrink-0 ds-text-9 font-semibold text-muted-foreground/60">
+        {view.valueUnit === 'usd' ? '$' : 'T'}
+      </span>
+      {hasBaseline && (
+        <span className="shrink-0 ds-text-9 tabular-nums leading-none whitespace-nowrap text-muted-foreground/70">
+          {view.walletText}
+          <span className={cn('ml-0.5', directionArrowClass(view.direction))}>→</span>
+        </span>
+      )}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <input
+            value={view.valueText}
+            readOnly
+            placeholder="—"
+            className="h-9 md:h-5 w-full min-w-[2rem] flex-1 rounded ds-text-11 tabular-nums placeholder:text-muted-foreground/40 placeholder:italic border border-border/30 bg-muted/20 text-muted-foreground px-1 cursor-auto transition-colors md:hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            aria-label={label}
+          />
+        </TooltipTrigger>
+        <TooltipContent side="top" className="ds-text-11">
+          {reason}
+        </TooltipContent>
+      </Tooltip>
+      <Lock data-testid="read-only-lock" className="size-3 shrink-0 text-muted-foreground/60" aria-hidden />
+    </div>
+  );
+}
+
 export interface CompactInputProps {
   sideData: PortfolioSideData;
   side: 'supply' | 'borrow';
@@ -202,8 +265,8 @@ export interface CompactInputProps {
   tokenPriceInUsd?: number;
   reserveId: string;
   actions: PortfolioSimulationActions;
-  disabled?: boolean;
-  disabledNotice?: string | null;
+  readOnly?: boolean;
+  readOnlyReason?: string | null;
   capLimitUsd?: number;
 }
 
@@ -214,28 +277,20 @@ export function CompactInput({
   tokenPriceInUsd,
   reserveId,
   actions,
-  disabled,
-  disabledNotice,
+  readOnly,
+  readOnlyReason,
   capLimitUsd,
 }: CompactInputProps) {
   const isBorrow = side === 'borrow';
   const inputVariant = isBorrow ? ('borrow' as const) : ('supply' as const);
-  const hasWallet = sideData.walletValue !== null;
+  const view = resolvePortfolioSideView(sideData, tokenPriceInUsd);
+  const hasWallet = view.hasWallet;
 
   // Option E: input always shows the full effective value (not delta).
   // For wallet positions, the input value IS the effective position.
   // For non-wallet entries, it's the raw amount.
   const effectiveDisplay = sideData.amount;
-  const hasValue = Boolean(effectiveDisplay.trim());
-
-  // Derive effective USD to determine arrow color.
-  const effectiveUsd =
-    sideData.inputMode === 'usd'
-      ? parseNumberInput(sideData.amount)
-      : parseNumberInput(sideData.amount) * (tokenPriceInUsd ?? 0);
-  const walletUsd = sideData.walletValue ?? 0;
-  const isEffectiveAbove = hasWallet && effectiveUsd > walletUsd + DELTA_EPSILON;
-  const isEffectiveBelow = hasWallet && effectiveUsd < walletUsd - DELTA_EPSILON;
+  const hasValue = view.hasOverride;
 
   const deltaCommitRef = useRef({ initialHasValue: hasValue });
   if (deltaCommitRef.current.initialHasValue !== hasValue) {
@@ -329,38 +384,18 @@ export function CompactInput({
   }, [sideData.inputMode, actions, reserveId, side, tokenPriceInUsd]);
 
   // Wallet display — shown outside the input as non-editable context.
-  // Uses 2 decimal places (standard USD precision) consistent with formatUsd.
-  // This is separate from formatConvertedAmount (8 sig digits) which is used
-  // for the input value itself — the wallet label is display-only, not for
-  // editing, so standard financial precision (2 decimals) is correct.
-  const walletDisplay = hasWallet
-    ? sideData.inputMode === 'usd'
-      ? formatNumberInput(sideData.walletValue!.toFixed(2))
-      : tokenPriceInUsd != null && tokenPriceInUsd > 0
-        ? formatNumberInput((sideData.walletValue! / tokenPriceInUsd).toFixed(4))
-        : formatNumberInput(sideData.walletValue!.toFixed(2))
-    : '';
+  // Formatting and override resolution live in resolvePortfolioSideView so
+  // read-only rendering cannot diverge from the editable path.
+  const walletDisplay = view.walletText;
 
-  if (disabled) {
+  if (readOnly) {
     return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <div className="flex items-center gap-0.5 opacity-40 cursor-not-allowed">
-            <input
-              value={sideData.amount}
-              readOnly
-              placeholder="—"
-              className="h-6 w-full min-w-[2rem] rounded ds-text-10 tabular-nums placeholder:italic cursor-not-allowed border border-border/30 bg-muted/30 text-muted-foreground px-1"
-              aria-label={`${side} (disabled) for ${tokenSymbol}`}
-            />
-          </div>
-        </TooltipTrigger>
-        {disabledNotice && (
-          <TooltipContent side="top" className="ds-text-11">
-            {disabledNotice}
-          </TooltipContent>
-        )}
-      </Tooltip>
+      <ReadOnlySideValue
+        view={view}
+        side={side}
+        tokenSymbol={tokenSymbol}
+        reason={readOnlyReason ?? `${side} unavailable`}
+      />
     );
   }
 
@@ -396,18 +431,7 @@ export function CompactInput({
       {hasWallet && (
         <span className="shrink-0 ds-text-9 tabular-nums leading-none whitespace-nowrap">
           <span className="text-muted-foreground">{walletDisplay}</span>
-          <span
-            className={cn(
-              'ml-0.5',
-              isEffectiveAbove
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : isEffectiveBelow
-                  ? 'text-red-500 dark:text-red-400'
-                  : 'text-muted-foreground',
-            )}
-          >
-            →
-          </span>
+          <span className={cn('ml-0.5', directionArrowClass(view.direction))}>→</span>
         </span>
       )}
 
