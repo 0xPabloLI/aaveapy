@@ -369,6 +369,6 @@ describe('MobilePortfolioCard — read-only side positions', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Borrow' }));
 
     const borrowInput = screen.getByLabelText(/borrow position for USDC.*read-only.*Borrow unavailable/i);
-    expect(borrowInput).toHaveValue('1,234.56');
+    expect(borrowInput).toHaveTextContent('1,234.56');
   });
 });
