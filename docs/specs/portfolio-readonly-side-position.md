@@ -47,6 +47,7 @@ token override 但 `tokenPriceInUsd` 缺失或 `<= 0` 时，token 数量无法�
 - 显示静态单位标记（`$` 或 `T`），不需要用户从上下文猜单位。
 - 显示原因用 lock 图标 + Tooltip；lock 是独立的 focusable button，hover/focus 都可展示原因，静态文本本身不承担焦点。
 - 不再用整格 `opacity-40` 压暗数据；静态文本用 muted text + lock 表达不可编辑，不用输入框式边框/底色，避免再次看起来像可点击输入框。
+- 长余额在窄列允许换行（`break-all`），不裁切尾数；静态文本仍不可聚焦，lock 保留只读原因。
 
 ## Modified Files Impact
 
