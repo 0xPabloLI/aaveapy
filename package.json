@@ -161,7 +161,7 @@
     "react": "$react",
     "react-dom": "$react-dom",
     "shell-quote": "1.9.0",
-    "ws": "8.21.0",
+    "ws": "8.23.0",
     "@zodios/core": {
       "zod": "$zod"
     },
